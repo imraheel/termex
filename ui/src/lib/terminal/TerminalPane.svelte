@@ -1,0 +1,364 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { Terminal } from '@xterm/xterm';
+  import { FitAddon } from '@xterm/addon-fit';
+  import { Unicode11Addon } from '@xterm/addon-unicode11';
+  import { WebglAddon } from '@xterm/addon-webgl';
+  import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
+  import '@xterm/xterm/css/xterm.css';
+  import { vault } from '../vault/vault.svelte';
+  import * as ipc from '../ipc';
+  import { settings } from '../settings.svelte';
+  import { stats } from '../stats';
+  import { cwdFromOsc7 } from '../sftp/format';
+  import { sftp } from '../sftp/sftp.svelte';
+  import { schemeById } from '../themes';
+  import { dropPrompts, ui } from '../ui.svelte';
+  import { workspace } from '../workspace/workspace.svelte';
+  import { AckBatcher } from './flow';
+  import { registry } from './registry';
+
+  interface Props {
+    paneId: string;
+    cwd: string | null;
+    /** Remote pane: connect over SSH instead of starting a local shell. */
+    ssh: ipc.SshTarget | null;
+    /** Wait for Enter before connecting (restored SSH panes). */
+    deferConnect: boolean;
+    /** Saved profile of a remote pane: reconnects use its current settings. */
+    profileId: string | null;
+    /** In the active tab (and not hidden by zoom). */
+    visible: boolean;
+    focused: boolean;
+    onFocus: () => void;
+    /** The shell exited (or the user dismissed an error exit): remove this pane. */
+    onClose: () => void;
+    onTitle: (title: string) => void;
+    onSession: (sessionId: string) => void;
+    onContextMenu: (e: MouseEvent) => void;
+    /** Changes whenever the pane's box changes (split, close, zoom, divider drag). */
+    geometry: string;
+  }
+  let {
+    paneId,
+    cwd,
+    ssh,
+    deferConnect,
+    profileId,
+    visible,
+    focused,
+    onFocus,
+    onClose,
+    onTitle,
+    onSession,
+    onContextMenu,
+    geometry,
+  }: Props = $props();
+
+  let container: HTMLDivElement;
+  let term: Terminal | undefined = $state.raw();
+  let fit: FitAddon | undefined;
+  let webgl: WebglAddon | undefined;
+  let bell = $state(false);
+
+  function enableWebgl() {
+    if (!term || webgl) return;
+    try {
+      const addon = new WebglAddon();
+      addon.onContextLoss(() => {
+        addon.dispose();
+        if (webgl === addon) webgl = undefined;
+      });
+      term.loadAddon(addon);
+      webgl = addon;
+      stats.renderer = 'webgl';
+    } catch (e) {
+      console.warn('WebGL renderer unavailable, using DOM renderer', e);
+      stats.renderer = 'dom';
+    }
+  }
+
+  // Browsers cap live WebGL contexts (~16), so only visible panes hold one.
+  function disableWebgl() {
+    webgl?.dispose();
+    webgl = undefined;
+  }
+
+  onMount(() => {
+    const t = settings.current.terminal;
+    const xterm = new Terminal({
+      fontFamily: fontStack(t.font_family),
+      fontSize: t.font_size,
+      lineHeight: t.line_height,
+      cursorStyle: t.cursor_style,
+      cursorBlink: t.cursor_blink,
+      scrollback: t.scrollback,
+      macOptionIsMeta: t.option_as_meta,
+      theme: schemeById(t.color_scheme).theme,
+      allowProposedApi: true, // needed by the unicode11 addon
+    });
+    fit = new FitAddon();
+    xterm.loadAddon(fit);
+    xterm.loadAddon(new Unicode11Addon());
+    xterm.unicode.activeVersion = '11';
+    xterm.open(container);
+    term = xterm;
+    if (visible) enableWebgl();
+    fit.fit();
+
+    let sessionId: string | null = null;
+    let disposed = false;
+    /** No session is running and a key decides what happens: `close` = any key closes the
+     *  pane; `connect` = Enter (re)connects, Esc closes. */
+    let waiting: null | 'close' | 'connect' = null;
+    let acks = new AckBatcher((sid, bytes) => void ipc.ackSession(sid, bytes));
+    const label = ssh ? ipc.targetLabel(ssh) : '';
+    const dim = (text: string) => `\x1b[2m${text}\x1b[0m`;
+
+    const send = (data: string, binary = false) => {
+      if (waiting === 'close') return onClose();
+      if (waiting === 'connect') {
+        if (data === '\r') start();
+        else if (data === '\x1b') onClose();
+        return;
+      }
+      if (sessionId === null) return;
+      stats.markInput();
+      ipc.writeSession(sessionId, data, binary).catch((e) => console.error('write failed', e));
+    };
+
+    function sessionEnded(code: number | null, message: string | null) {
+      sessionId = null;
+      dropPrompts(paneId);
+      if (!ssh) {
+        if (code === 0 || code === null) return onClose();
+        waiting = 'close';
+        xterm.write(`\r\n${dim(`[process exited with code ${code} — press any key to close]`)}\r\n`);
+        return;
+      }
+      // `exit` in the remote shell closes the pane, like a local shell.
+      if (code === 0) return onClose();
+      const why = message ?? (code === null ? 'Connection closed' : `Remote shell exited with code ${code}`);
+      waiting = 'connect';
+      xterm.write(`\r\n${dim(`[${why} — press Enter to reconnect, Esc to close]`)}\r\n`);
+    }
+
+    /** Connect using the profile's current settings when there is one (it may have been
+     *  edited since this pane opened), sharing a live connection to the same place. */
+    async function connectSsh(fallback: ipc.SshTarget, handlers: ipc.SessionHandlers) {
+      let target = fallback;
+      if (profileId) {
+        try {
+          target = (await ipc.profileTarget(profileId)).target;
+          workspace.setPaneTarget(paneId, target);
+        } catch {
+          // Profile deleted: keep using where this pane was connected.
+        }
+      }
+      const share = workspace.sshSessionFor(target, paneId);
+      // A new login may need saved passwords: unlock the vault first (or go on without).
+      if (!share) await vault.ensureUnlocked();
+      return ipc.openSshSession(target, share, xterm.cols, xterm.rows, handlers);
+    }
+
+    /** Start the local shell, or (re)connect over SSH. */
+    function start() {
+      waiting = null;
+      acks.dispose();
+      const batcher = (acks = new AckBatcher((sid, bytes) => void ipc.ackSession(sid, bytes)));
+      /** Set once this attempt's session ended; a late open result must not revive it. */
+      let ended = false;
+      const handlers: ipc.SessionHandlers = {
+        onOutput: (data) => {
+          if (disposed) return;
+          stats.onOutput(data);
+          xterm.write(data, () => batcher.ack(data.length));
+        },
+        onEvent: (e) => {
+          if (disposed) return;
+          if (e.type === 'prompt') {
+            ui.prompts.push({ id: e.id, paneId, label, request: e.request });
+            return;
+          }
+          ended = true;
+          sessionEnded(e.code, e.message);
+        },
+      };
+      const opening = ssh
+        ? connectSsh(ssh, handlers)
+        : ipc.openLocalSession(xterm.cols, xterm.rows, cwd, handlers);
+      opening
+        .then((sid) => {
+          if (disposed) return void ipc.closeSession(sid);
+          batcher.setId(sid);
+          if (ended) return;
+          sessionId = sid;
+          onSession(sid);
+        })
+        .catch((e) => {
+          waiting = 'close';
+          const what = ssh ? `connect to ${label}` : 'start shell';
+          xterm.write(`\x1b[31mFailed to ${what}: ${e}\x1b[0m\r\n${dim('[press any key to close]')}\r\n`);
+        });
+    }
+
+    xterm.onData((d) => send(d));
+    xterm.onBinary((d) => send(d, true));
+    xterm.onTitleChange((title) => onTitle(title));
+    // The remote shell's directory (OSC 7, sent by shells set up for it): SFTP opens there.
+    if (ssh) {
+      xterm.parser.registerOscHandler(7, (data) => {
+        const dir = cwdFromOsc7(data);
+        if (dir) sftp.cwd[paneId] = dir;
+        return true;
+      });
+    }
+    xterm.onBell(() => {
+      if (settings.current.terminal.bell !== 'visual') return;
+      bell = true;
+      setTimeout(() => (bell = false), 150);
+    });
+    xterm.onSelectionChange(() => {
+      if (settings.current.terminal.copy_on_select && xterm.hasSelection()) {
+        void writeText(xterm.getSelection());
+      }
+    });
+    xterm.textarea?.addEventListener('focus', () => onFocus());
+
+    let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+    xterm.onResize(({ cols, rows }) => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (sessionId !== null) void ipc.resizeSession(sessionId, cols, rows);
+      }, 50);
+    });
+
+    // Window resizes: the `resize` event fires before this frame's animation callbacks, so
+    // fitting here lets xterm redraw in the same frame (see fitNow). The ResizeObserver is a
+    // fallback for any other size change; it fires later, so it may show one stale frame.
+    window.addEventListener('resize', fitNow);
+    const ro = new ResizeObserver(fitNow);
+    ro.observe(container);
+
+    registry.set(paneId, {
+      sessionId: () => sessionId,
+      send: (text) => send(text),
+      focus: () => xterm.focus(),
+      clear: () => xterm.clear(),
+      selectAll: () => xterm.selectAll(),
+      hasSelection: () => xterm.hasSelection(),
+      copySelection: async () => {
+        if (xterm.hasSelection()) await writeText(xterm.getSelection());
+      },
+      paste: async () => {
+        const text = await readText().catch(() => '');
+        if (text) xterm.paste(text);
+      },
+    });
+
+    if (ssh && deferConnect) {
+      waiting = 'connect';
+      xterm.write(dim(`${label} — press Enter to connect`) + '\r\n');
+    } else {
+      start();
+    }
+
+    return () => {
+      disposed = true;
+      dropPrompts(paneId);
+      registry.delete(paneId);
+      ro.disconnect();
+      window.removeEventListener('resize', fitNow);
+      clearTimeout(resizeTimer);
+      acks.dispose();
+      if (sessionId !== null) void ipc.closeSession(sessionId);
+      disableWebgl();
+      xterm.dispose();
+    };
+  });
+
+  /**
+   * Resize the terminal to its container, synchronously.
+   *
+   * xterm resizes (and clears) the WebGL canvas immediately but draws on the next animation
+   * frame. Fitting *before* the frame's animation callbacks run (from a Svelte effect or a
+   * window `resize` event) lets that draw land in the same frame. Deferring the fit to
+   * requestAnimationFrame instead paints one frame of the old picture stretched to the new size.
+   */
+  function fitNow() {
+    // Zero-size boxes (e.g. not laid out yet) would shrink the PTY to 1 column; skip.
+    if (fit && container.clientWidth > 0 && container.clientHeight > 0) fit.fit();
+  }
+
+  // The pane's box changed because the layout changed: fit right after the DOM update.
+  $effect(() => {
+    void geometry;
+    if (term) fitNow();
+  });
+
+  function fontStack(family: string): string {
+    const quoted = /[\s,]/.test(family) && !family.includes(',') ? `"${family}"` : family;
+    return `${quoted}, Menlo, Monaco, monospace`;
+  }
+
+  // Live-apply settings.
+  $effect(() => {
+    const t = settings.current.terminal;
+    if (!term) return;
+    term.options.fontFamily = fontStack(t.font_family);
+    term.options.fontSize = t.font_size;
+    term.options.lineHeight = t.line_height;
+    term.options.cursorStyle = t.cursor_style;
+    term.options.cursorBlink = t.cursor_blink;
+    term.options.scrollback = t.scrollback;
+    term.options.macOptionIsMeta = t.option_as_meta;
+    term.options.theme = schemeById(t.color_scheme).theme;
+    fitNow();
+  });
+
+  $effect(() => {
+    if (!term) return;
+    if (visible) {
+      enableWebgl();
+      fitNow();
+    } else {
+      disableWebgl();
+    }
+  });
+
+  $effect(() => {
+    if (term && visible && focused) term.focus();
+  });
+</script>
+
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div
+  class="terminal"
+  class:bell
+  bind:this={container}
+  onpointerdown={onFocus}
+  oncontextmenu={(e) => {
+    e.preventDefault();
+    onFocus();
+    // A real right click pastes when that's turned on; ⌃-click (also a context menu on
+    // macOS) keeps opening the menu, so it stays reachable.
+    if (settings.current.terminal.paste_on_right_click && e.button === 2 && !e.ctrlKey) {
+      void registry.get(paneId)?.paste();
+    } else {
+      onContextMenu(e);
+    }
+  }}
+></div>
+
+<style>
+  .terminal {
+    position: absolute;
+    inset: 0;
+    padding: 4px 0 0 6px;
+    box-sizing: border-box;
+    transition: filter 0.15s;
+  }
+  .terminal.bell {
+    filter: brightness(1.6);
+  }
+</style>

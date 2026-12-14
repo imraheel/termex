@@ -1,0 +1,8 @@
+/target/
+node_modules/
+/ui/dist/
+/src-tauri/gen/
+.DS_Store
+/dist/
+PLAN.md
+RELEASING.md

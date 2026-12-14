@@ -1,0 +1,84 @@
+<p align="center">
+  <img src="./src-tauri/icons/128x128@2x.png" alt="Termex app icon" width="96" height="96" />
+</p>
+
+<h1 align="center">Termex</h1>
+<h3 align="center">A fast, lightweight SSH terminal for the desktop.<br />Connect, manage servers, and move files with ease.</h3>
+
+## About
+
+Termex is a free, open-source SSH terminal and connection manager for macOS. It brings a local terminal, SSH sessions, saved connections, and an SFTP file browser together in one native-feeling app built with Rust, Tauri, Svelte, and xterm.js.
+
+The SSH, SFTP, and terminal engines run in Rust, so the app is a ~7 MB download that starts in under a second and stays responsive under heavy output. Connections, settings, and layouts are stored locally in plain files you can edit, and saved passwords never touch them: they live in the macOS Keychain or an encrypted vault.
+
+## Highlights
+
+- **Connect your way:** Quick connect with `user@host`, a full `ssh …` command, or a `~/.ssh/config` alias. Log in with your SSH agent, key files, password, or two-factor prompts, with `known_hosts` checks and one-key reconnect.
+- **Reach private servers:** Use jump hosts, including multi-hop chains. Tabs behind the same bastion share one login.
+- **Organize connections:** Save profiles in groups, mark favorites, search, and connect from the command palette (`⌘P`). Import your existing hosts from `~/.ssh/config`.
+- **Keep passwords safe:** Save passwords and key passphrases in the macOS Keychain, or in an optional encrypted vault (Argon2id + XChaCha20-Poly1305) with a master password and auto-lock.
+- **Work in tabs and splits:** Split any pane; splitting an SSH pane opens another shell on the same connection, with no second login. Tabs and splits come back when you relaunch.
+- **Move files with SFTP:** Browse the server, upload and download files and folders, drag and drop from Finder, and follow progress in a transfer queue you can cancel.
+- **Sync your Macs:** Keep connections and settings the same everywhere through a secret GitHub gist, end-to-end encrypted with a passphrase only you know. Saved passwords can come along too.
+- **Make it yours:** Change any keyboard shortcut, pick from 13 color schemes, or import iTerm2 and Windows Terminal schemes.
+- **Stay up to date:** Termex checks for new versions and installs them when you click.
+
+## Supported platforms
+
+| Platform                              | Release format |
+| ------------------------------------- | -------------- |
+| macOS 10.15+ (Intel)                  | `.dmg`         |
+| macOS 11+ (Apple silicon, Rosetta 2)  | `.dmg`         |
+| macOS (Apple silicon, native)         | Planned        |
+| Windows 10/11                         | Planned        |
+| Linux                                 | Planned        |
+
+## Download
+
+Get Termex from [GitHub Releases](https://github.com/imraheel/termex/releases). Download `Termex_<version>_x64.dmg`, open it, and drag **Termex** to **Applications**.
+
+Termex isn't signed with an Apple Developer ID yet, so macOS blocks it the first time you open it. Allow it once:
+
+- **macOS 15 (Sequoia) or later:** Open Termex, then go to **System Settings → Privacy & Security** and click **Open Anyway** next to *"Termex" was blocked*.
+- **macOS 14 or earlier:** Right-click Termex in Applications, choose **Open**, then **Open** again.
+- **Any version, from Terminal:** `xattr -dr com.apple.quarantine /Applications/Termex.app`
+
+After that Termex opens normally, and new versions install through **Settings → About & Updates**.
+
+## Build from source
+
+### Prerequisites
+
+- macOS with the Xcode command-line tools (`xcode-select --install`)
+- [Rust](https://rustup.rs) 1.85 or later
+- Node.js 20 or later with Corepack (`corepack enable`), which provides the pnpm version pinned in `package.json`
+
+### Run
+
+```sh
+git clone https://github.com/imraheel/termex.git
+cd termex
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+`pnpm dev` starts the app with hot reload. To create a release build, run `pnpm build`; the `.app` and `.dmg` are written to `target/release/bundle/`.
+
+### Test
+
+```sh
+cargo test --workspace                                  # Rust unit and integration tests
+cargo clippy --workspace --all-targets -- -D warnings   # Rust lints
+pnpm check                                              # TypeScript and Svelte checks
+pnpm test                                               # front-end unit tests
+```
+
+The SSH and SFTP tests run against an in-process SSH server (SFTP through the system's OpenSSH `sftp-server`), so they need no Docker or running `sshd`.
+
+## How to contribute
+
+Bug reports, ideas, documentation, and code contributions are welcome. Search [existing issues](https://github.com/imraheel/termex/issues) before opening a new one, and see [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, project layout, checks, and pull request guidance.
+
+## License
+
+Termex is licensed under the [GNU General Public License v3.0](./LICENSE) (`GPL-3.0-only`).

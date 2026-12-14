@@ -1,0 +1,163 @@
+/* Defaults before the color scheme loads; applyChrome() (lib/themes.ts) overrides these. */
+:root {
+  --bg: #1e1f29;
+  --fg: #e6e6ef;
+  --bg-chrome: #191922;
+  --bg-elevated: #2a2b35;
+  --bg-hover: #32333d;
+  --bg-active: #3e3f49;
+  --bg-pressed: #52535d;
+  --bg-sunken: #23242e;
+  --border: #3a3b45;
+  --border-strong: #6d6d77;
+  --fg-muted: #9696a0;
+  --accent: #7aa2f7;
+  --accent-hover: #6b8fd9;
+  --accent-pressed: #5f7ec1;
+  --danger: #f7768e;
+  --danger-hover: #d9687d;
+  --danger-pressed: #c15c6f;
+  --good: #9ece6a;
+  --accent-rgb: 122, 162, 247;
+  --danger-rgb: 247, 118, 142;
+  --good-rgb: 158, 206, 106;
+  --border-rgb: 58, 59, 69;
+  color-scheme: dark;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font: 12px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- Form controls, shared by every dialog and the settings page.
+   :where() keeps specificity at zero so a component's own styles always win. */
+
+:where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']), select, textarea) {
+  box-sizing: border-box;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg);
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s;
+}
+:where(textarea) {
+  height: auto;
+  padding: 6px 10px;
+}
+:where(input, select, textarea):focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.25);
+}
+:where(input, textarea)::placeholder {
+  color: var(--fg-muted);
+  opacity: 0.75;
+}
+:where(input, select, textarea):disabled {
+  opacity: 0.55;
+}
+
+/* Native popup buttons look out of place on the dark chrome: draw our own chevron. */
+:where(select) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 30px;
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b8ca3' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 10px 6px;
+}
+:where(select):hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+:where(select option, select optgroup) {
+  background-color: var(--bg-elevated);
+  color: var(--fg);
+}
+
+:where(input[type='checkbox'], input[type='radio']) {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* Buttons: <button class="btn"> / <button class="btn primary"> / <button class="btn danger">. */
+:where(.btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg);
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  white-space: nowrap;
+  transition: background-color 0.1s;
+}
+/* States, in this order (same specificity, so the later rule wins while pressing a primary
+   button). Hover darkens a little and pressing a little more, in every scheme. */
+:where(.btn):hover:not(:disabled) {
+  background: var(--bg-active);
+}
+:where(.btn):active:not(:disabled) {
+  background: var(--bg-pressed);
+}
+:where(.btn.primary) {
+  color: var(--bg);
+  background: var(--accent);
+  border-color: transparent;
+  font-weight: 600;
+}
+:where(.btn.primary):hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+:where(.btn.primary):active:not(:disabled) {
+  background: var(--accent-pressed);
+}
+:where(.btn.danger) {
+  color: var(--danger);
+}
+/* Solid red: <button class="btn primary danger"> (destructive confirmations). */
+:where(.btn.primary.danger) {
+  color: #fff;
+  background: var(--danger);
+}
+:where(.btn.primary.danger):hover:not(:disabled) {
+  background: var(--danger-hover);
+}
+:where(.btn.primary.danger):active:not(:disabled) {
+  background: var(--danger-pressed);
+}
+:where(.btn.small) {
+  height: 24px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+:where(.btn):disabled {
+  opacity: 0.5;
+}
+:where(.btn):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

@@ -1,0 +1,190 @@
+//! IPC surface for terminal sessions. Commands are `async` so they run on the Tokio runtime
+//! rather than the main (UI) thread.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use serde::{Serialize, Serializer};
+use tauri::ipc::{Channel, InvokeResponseBody};
+use tauri::{AppHandle, State};
+use termex_pty::{PtyOptions, spawn_local};
+use termex_session::{SessionError, SessionId, SessionManager};
+
+use crate::config::AppConfig;
+
+type Sessions<'a> = State<'a, Arc<SessionManager>>;
+
+#[derive(Debug, thiserror::Error)]
+pub enum CommandError {
+    #[error(transparent)]
+    Session(#[from] SessionError),
+    #[error("{0}")]
+    Other(String),
+}
+
+impl Serialize for CommandError {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&self.to_string())
+    }
+}
+
+pub type CmdResult<T = ()> = Result<T, CommandError>;
+
+/// Non-output events for a session (JSON). Output bytes use a separate raw channel.
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum SessionEvent {
+    /// `message` explains an abnormal end (e.g. connection lost, authentication failed).
+    Exited {
+        code: Option<u32>,
+        message: Option<String>,
+    },
+    /// The connection needs an answer; reply with `ssh_prompt_reply(id, …)`.
+    Prompt {
+        id: u64,
+        request: termex_ssh::PromptRequest,
+    },
+}
+
+#[tauri::command]
+pub async fn session_open_local(
+    sessions: Sessions<'_>,
+    config: State<'_, AppConfig>,
+    cols: u16,
+    rows: u16,
+    cwd: Option<String>,
+    output: Channel<InvokeResponseBody>,
+    events: Channel<SessionEvent>,
+) -> CmdResult<SessionId> {
+    let shell = config.settings().shell;
+    // A saved directory may have been deleted since; fall back to the default (home).
+    let cwd = cwd.map(PathBuf::from).filter(|p| p.is_dir());
+    let spawned = spawn_local(PtyOptions {
+        program: shell.program,
+        args: shell.args,
+        cwd,
+        env: shell.env.into_iter().collect(),
+        cols,
+        rows,
+    })?;
+    let id = sessions.insert(
+        spawned,
+        move |data: Vec<u8>| output.send(InvokeResponseBody::Raw(data)).is_ok(),
+        move |exit| {
+            let _ = events.send(SessionEvent::Exited {
+                code: exit.code,
+                message: exit.message,
+            });
+        },
+    );
+    tracing::info!(%id, cols, rows, "local session opened");
+    Ok(id)
+}
+
+#[derive(Debug, Serialize)]
+pub struct PaneInfo {
+    cwd: Option<String>,
+    /// `cwd` with the home directory shown as `~`.
+    cwd_display: Option<String>,
+    shell: Option<String>,
+    foreground: Option<String>,
+    /// Fixed title for remote sessions (`user@host`).
+    title: Option<String>,
+}
+
+fn tilde(path: &str) -> String {
+    match std::env::var("HOME") {
+        Ok(home) if !home.is_empty() && path == home => "~".into(),
+        Ok(home) if !home.is_empty() && path.starts_with(&format!("{home}/")) => {
+            format!("~{}", &path[home.len()..])
+        }
+        _ => path.to_owned(),
+    }
+}
+
+/// Live directory and running program, for tab titles and close confirmations.
+#[tauri::command]
+pub async fn session_info(sessions: Sessions<'_>, id: SessionId) -> CmdResult<PaneInfo> {
+    let info = sessions.info(&id)?;
+    Ok(PaneInfo {
+        cwd_display: info.cwd.as_deref().map(tilde),
+        cwd: info.cwd,
+        shell: info.shell,
+        foreground: info.foreground,
+        title: info.title,
+    })
+}
+
+/// Quit after the UI has confirmed. The exit handler saves the workspace layout.
+#[tauri::command]
+pub fn app_quit(app: AppHandle) {
+    app.exit(0);
+}
+
+/// `binary` marks xterm `onBinary` data: each char is one byte (latin-1), not UTF-8 text.
+#[tauri::command]
+pub async fn session_write(
+    sessions: Sessions<'_>,
+    id: SessionId,
+    data: String,
+    binary: bool,
+) -> CmdResult {
+    let bytes = if binary {
+        data.chars().map(|c| c as u32 as u8).collect()
+    } else {
+        data.into_bytes()
+    };
+    Ok(sessions.write(&id, bytes)?)
+}
+
+#[tauri::command]
+pub async fn session_resize(
+    sessions: Sessions<'_>,
+    id: SessionId,
+    cols: u16,
+    rows: u16,
+) -> CmdResult {
+    Ok(sessions.resize(&id, cols, rows)?)
+}
+
+/// The UI reports bytes it has finished rendering; this drives backpressure.
+#[tauri::command]
+pub async fn session_ack(sessions: Sessions<'_>, id: SessionId, bytes: usize) -> CmdResult {
+    match sessions.ack(&id, bytes) {
+        // Late acks for a session that just ended are expected; ignore them.
+        Err(SessionError::NotFound) => Ok(()),
+        r => Ok(r?),
+    }
+}
+
+#[tauri::command]
+pub async fn session_close(sessions: Sessions<'_>, id: SessionId) -> CmdResult {
+    match sessions.close(&id) {
+        Err(SessionError::NotFound) => Ok(()),
+        r => Ok(r?),
+    }
+}
+
+/// Called when the UI (re)loads, so sessions orphaned by a reload don't linger.
+#[tauri::command]
+pub async fn session_close_all(sessions: Sessions<'_>) -> CmdResult<usize> {
+    let n = sessions.close_all();
+    if n > 0 {
+        tracing::info!(count = n, "closed orphaned sessions");
+    }
+    Ok(n)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::tilde;
+
+    #[test]
+    fn tilde_abbreviates_home_only_on_component_boundary() {
+        let home = std::env::var("HOME").unwrap();
+        assert_eq!(tilde(&home), "~");
+        assert_eq!(tilde(&format!("{home}/code")), "~/code");
+        assert_eq!(tilde(&format!("{home}x/code")), format!("{home}x/code"));
+        assert_eq!(tilde("/tmp"), "/tmp");
+    }
+}
