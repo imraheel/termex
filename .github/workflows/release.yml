@@ -115,7 +115,7 @@ jobs:
           cp "$tarball.sig" "$out/$name.app.tar.gz.sig"
           echo "${{ matrix.platform }}" > "$out/$name.platform"
           ls -lh "$out"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: termex-${{ matrix.arch }}
           path: out/*
@@ -128,7 +128,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: out
           merge-multiple: true
@@ -173,6 +173,37 @@ jobs:
           rm out/*.platform
           (cd out && sha256sum *.dmg *.app.tar.gz > SHA256SUMS)
           ls -lh out
+      - name: Release body (notes and a list of the files)
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          label() {
+            case "$1" in
+              aarch64) echo "Apple Silicon Macs" ;;
+              x64) echo "Intel Macs" ;;
+              *) echo "$1" ;;
+            esac
+          }
+          {
+            cat notes.md
+            echo
+            echo "## Files"
+            echo
+            echo "| File | What it is |"
+            echo "|---|---|"
+            for arch in aarch64 x64; do
+              if [ -f "out/Termex_${version}_${arch}.dmg" ]; then
+                echo "| \`Termex_${version}_${arch}.dmg\` | Installer for $(label $arch): download this one |"
+              fi
+            done
+            for arch in aarch64 x64; do
+              if [ -f "out/Termex_${version}_${arch}.app.tar.gz" ]; then
+                echo "| \`Termex_${version}_${arch}.app.tar.gz\` + \`.sig\` | Update package for $(label $arch) (used by the app's updater) |"
+              fi
+            done
+            echo "| \`latest.json\` | Update information (used by the app's updater) |"
+            echo "| \`SHA256SUMS\` | Checksums to verify the downloads: \`shasum -a 256 -c SHA256SUMS\` |"
+          } > body.md
+          cat body.md
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -185,5 +216,5 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" out/* --clobber
           else
             gh release create "$GITHUB_REF_NAME" out/* --draft "${prerelease[@]}" \
-              --title "Termex $version" --notes-file notes.md --verify-tag
+              --title "Termex $version" --notes-file body.md --verify-tag
           fi
