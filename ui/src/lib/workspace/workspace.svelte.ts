@@ -6,6 +6,19 @@ import { registry } from '../terminal/registry';
 import { sftp } from '../sftp/sftp.svelte';
 import { ui, type SettingsSection } from '../ui.svelte';
 import * as L from './layout';
+import { settings } from '../settings.svelte';
+import { groupOrder, insertAfterGroup } from './tabGroups';
+
+const COLLAPSED_KEY = 'termex.collapsed-tab-groups';
+
+function loadCollapsed(): Record<string, boolean> {
+  try {
+    const v = JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+}
 
 export interface Tab {
   id: string;
@@ -51,6 +64,62 @@ class Workspace {
   paneInfo = $state<Record<string, PaneInfo>>({});
   /** Bumped when something that should be saved changes outside `tabs` (e.g. a session id). */
   revision = $state(0);
+  /** Tab groups (profile group ids) shown collapsed. Remembered between launches. */
+  collapsedGroups = $state<Record<string, boolean>>(loadCollapsed());
+
+  /** The profile group a tab belongs to: that of the profile it was opened with (its first
+   *  profile pane). Null when grouping is off, or for local shells and pages. */
+  tabGroupId(tab: Tab): string | null {
+    if (!settings.current.behavior.group_tabs || tab.page) return null;
+    const pane = L.panes(tab.root).find((p) => p.profileId);
+    const group = profiles.byId(pane?.profileId)?.group;
+    return group && profiles.group(group) ? group : null;
+  }
+
+  /** Keep each group's tabs next to each other (after opening, dragging, regrouping). */
+  regroup() {
+    const ordered = groupOrder(this.tabs, (t) => this.tabGroupId(t));
+    if (ordered !== this.tabs) this.tabs = ordered;
+  }
+
+  isCollapsed(groupId: string): boolean {
+    return !!this.collapsedGroups[groupId];
+  }
+
+  /** Collapse or expand a tab group. Collapsing the group with the active tab switches to the
+   *  nearest tab outside it (like Chrome); with no other tab, the group stays open. */
+  toggleGroup(groupId: string) {
+    if (this.isCollapsed(groupId)) {
+      delete this.collapsedGroups[groupId];
+    } else {
+      const active = this.activeTab;
+      if (active && this.tabGroupId(active) === groupId) {
+        const idx = this.tabs.indexOf(active);
+        const outside = (t: Tab) => this.tabGroupId(t) !== groupId;
+        const next = this.tabs.slice(idx + 1).find(outside) ?? this.tabs.slice(0, idx).reverse().find(outside);
+        if (!next) return;
+        this.activeTabId = next.id;
+      }
+      this.collapsedGroups[groupId] = true;
+    }
+    this.saveCollapsed();
+  }
+
+  /** The active tab is always visible: expand its group if collapsed. */
+  revealActive() {
+    const tab = this.activeTab;
+    const g = tab && this.tabGroupId(tab);
+    if (g && this.isCollapsed(g)) {
+      delete this.collapsedGroups[g];
+      this.saveCollapsed();
+    }
+  }
+
+  private saveCollapsed() {
+    // Only groups that still exist.
+    const kept = Object.fromEntries(Object.keys(this.collapsedGroups).filter((g) => profiles.group(g)).map((g) => [g, true]));
+    localStorage.setItem(COLLAPSED_KEY, JSON.stringify(kept));
+  }
 
   get activeTab(): Tab | null {
     return this.tabs.find((t) => t.id === this.activeTabId) ?? null;
@@ -116,7 +185,12 @@ class Workspace {
     profiles.markUsed(profileId);
     const p = L.sshPane(target, false, profileId);
     const tab = this.terminalTab;
-    if (where === 'tab' || !tab) return this.openTab(p);
+    if (where === 'tab' || !tab) {
+      // Join the tabs of the same profile group, at the end of the group.
+      const group = settings.current.behavior.group_tabs ? profiles.byId(profileId)?.group : null;
+      const after = group ? insertAfterGroup(this.tabs, group, (t) => this.tabGroupId(t)) : null;
+      return this.openTab(p, undefined, after);
+    }
     tab.root = L.split(tab.root, tab.focusedPaneId, where === 'split-right' ? 'row' : 'column', p);
     tab.focusedPaneId = p.id;
     tab.zoomedPaneId = null;
@@ -160,10 +234,15 @@ class Workspace {
     this.openTab(L.sshPane(target));
   }
 
-  private openTab(p: L.PaneNode, page?: Tab['page']) {
+  /** Open a tab after `after` (an index), or next to the current tab like browsers do. */
+  private openTab(p: L.PaneNode, page?: Tab['page'], after: number | null = null) {
     const tab: Tab = { id: L.newId('t'), root: p, focusedPaneId: p.id, customTitle: null, color: null, zoomedPaneId: null, page };
-    const idx = this.tabs.findIndex((t) => t.id === this.activeTabId);
-    // Open next to the current tab, like browsers do.
+    let idx = after ?? this.tabs.findIndex((t) => t.id === this.activeTabId);
+    // A plain new tab next to a grouped tab goes after the whole group, not into it.
+    if (after === null && idx !== -1) {
+      const g = this.tabGroupId(this.tabs[idx]);
+      if (g) idx = insertAfterGroup(this.tabs, g, (t) => this.tabGroupId(t)) ?? idx;
+    }
     this.tabs.splice(idx === -1 ? this.tabs.length : idx + 1, 0, tab);
     this.activeTabId = tab.id;
   }
@@ -192,6 +271,11 @@ class Workspace {
     if (this.activeTabId === tabId) {
       this.activeTabId = this.tabs[Math.min(idx, this.tabs.length - 1)]?.id ?? null;
     }
+  }
+
+  /** Tabs in a group, in order. */
+  groupTabs(groupId: string): Tab[] {
+    return this.tabs.filter((t) => this.tabGroupId(t) === groupId);
   }
 
   closeOtherTabs(tabId: string) {

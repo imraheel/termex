@@ -232,6 +232,30 @@ export async function tabContextMenu(tabId: string, startRename: () => void) {
   await popupMenu(items);
 }
 
+/** Close every tab of a tab group (asking first if programs are running). */
+export async function closeTabGroup(groupId: string) {
+  const tabs = workspace.groupTabs(groupId);
+  const paneIds = tabs.flatMap((t) => workspace.allPaneIds(t));
+  if (!(await confirmClose(paneIds, 'the tabs in this group', 'Close'))) return;
+  for (const t of tabs) workspace.closeTab(t.id);
+}
+
+/** Right-click menu of a tab group (chip or header). */
+export async function tabGroupMenu(groupId: string) {
+  const collapsed = workspace.isCollapsed(groupId);
+  const members = profiles.inGroup(groupId);
+  const items: MenuSpec[] = [
+    { text: collapsed ? 'Expand Group' : 'Collapse Group', action: () => workspace.toggleGroup(groupId) },
+    {
+      text: 'New Tab in Group',
+      items: members.map((p) => ({ text: p.name, action: () => void connectProfile(p.id) })),
+    },
+    'separator',
+    { text: 'Close Group', action: () => void closeTabGroup(groupId) },
+  ];
+  await popupMenu(items);
+}
+
 /** Open the profile editor: an existing profile by id, or a new one (optionally prefilled). */
 export function editProfile(id: string | null, prefill: Partial<Profile> = {}) {
   const existing = profiles.copy(id);

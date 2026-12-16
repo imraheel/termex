@@ -17,7 +17,7 @@ pub use profiles::{
 };
 pub use settings::{
     BehaviorSettings, Bell, CursorStyle, DevSettings, LoadedSettings, SETTINGS_SCHEMA_VERSION,
-    Settings, ShellSettings, TerminalSettings, UpdateSettings, VaultSettings,
+    Settings, ShellSettings, TabPosition, TerminalSettings, UpdateSettings, VaultSettings,
 };
 pub use state::{LayoutNode, STATE_VERSION, SplitDir, SshPaneTarget, TabState, WorkspaceState};
 

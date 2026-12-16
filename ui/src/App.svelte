@@ -100,30 +100,41 @@
     const tab = workspace.activeTab;
     document.title = tab ? `${workspace.tabTitle(tab)} — Termex` : 'Termex';
   });
+
+  // Tabs of a group stay together (after opening, closing, dragging, or a profile changing
+  // group), and the active tab's group is never collapsed.
+  $effect(() => {
+    workspace.regroup();
+  });
+  $effect(() => {
+    workspace.revealActive();
+  });
 </script>
 
-<main>
+<main class:vertical={settings.current.behavior.tab_position === 'left'}>
   <TabBar />
-  <div class="body">
-    <section class="workspace">
-      {#each workspace.tabs as tab (tab.id)}
-        <TabView {tab} active={tab.id === workspace.activeTabId} />
-      {/each}
-      {#if ready && workspace.tabs.length === 0}
-        <div class="empty">
-          <p>No open tabs</p>
-          <button onclick={() => workspace.newTab()}>New Tab <kbd>{shortcuts.label('new-tab')}</kbd></button>
-          <button onclick={() => (ui.quickConnectOpen = true)}>Connect via SSH <kbd>{shortcuts.label('quick-connect')}</kbd></button>
-        </div>
-      {/if}
-    </section>
-  </div>
-  {#if settings.warning}
-    <div class="warning" role="alert">
-      <span>{settings.warning}</span>
-      <button aria-label="Dismiss" onclick={() => (settings.warning = null)}>✕</button>
+  <div class="column">
+    <div class="body">
+      <section class="workspace">
+        {#each workspace.tabs as tab (tab.id)}
+          <TabView {tab} active={tab.id === workspace.activeTabId} />
+        {/each}
+        {#if ready && workspace.tabs.length === 0}
+          <div class="empty">
+            <p>No open tabs</p>
+            <button onclick={() => workspace.newTab()}>New Tab <kbd>{shortcuts.label('new-tab')}</kbd></button>
+            <button onclick={() => (ui.quickConnectOpen = true)}>Connect via SSH <kbd>{shortcuts.label('quick-connect')}</kbd></button>
+          </div>
+        {/if}
+      </section>
     </div>
-  {/if}
+    {#if settings.warning}
+      <div class="warning" role="alert">
+        <span>{settings.warning}</span>
+        <button aria-label="Dismiss" onclick={() => (settings.warning = null)}>✕</button>
+      </div>
+    {/if}
+  </div>
   {#if ui.hud}
     <DevHud {autorun} />
   {/if}
@@ -142,6 +153,16 @@
     display: flex;
     flex-direction: column;
     height: 100%;
+  }
+  main.vertical {
+    flex-direction: row;
+  }
+  .column {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
   }
   .body {
     display: flex;

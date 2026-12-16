@@ -20,7 +20,17 @@ export interface Settings {
   schema_version: number;
   terminal: TerminalSettings;
   shell: { program?: string | null; args?: string[] | null; env: Record<string, string> };
-  behavior: { restore_layout: boolean; confirm_close: boolean; inherit_cwd: boolean };
+  behavior: {
+    restore_layout: boolean;
+    confirm_close: boolean;
+    inherit_cwd: boolean;
+    /** Tab bar across the top, or a vertical list on the left. */
+    tab_position: 'top' | 'left';
+    /** Group tabs by the profile group they were opened from. */
+    group_tabs: boolean;
+    /** Width of the vertical tab bar (160–480 px). */
+    side_tab_width: number;
+  };
   vault: { auto_lock_minutes: number };
   updates: { auto_check: boolean };
   /** Shortcuts changed from their defaults: command id → accelerator, '' for none. */
@@ -47,7 +57,14 @@ export function defaultSettings(): Settings {
       bell: 'visual',
     },
     shell: { program: null, args: null, env: {} },
-    behavior: { restore_layout: true, confirm_close: true, inherit_cwd: true },
+    behavior: {
+      restore_layout: true,
+      confirm_close: true,
+      inherit_cwd: true,
+      tab_position: 'top',
+      group_tabs: true,
+      side_tab_width: 220,
+    },
     vault: { auto_lock_minutes: 15 },
     updates: { auto_check: true },
     shortcuts: {},

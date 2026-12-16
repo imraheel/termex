@@ -111,7 +111,23 @@ pub struct BehaviorSettings {
     pub confirm_close: bool,
     /// New tabs and splits start in the focused pane's directory.
     pub inherit_cwd: bool,
+    /// Where the tab bar is: across the top, or a vertical list on the left.
+    pub tab_position: TabPosition,
+    /// Tabs opened from profiles in the same profile group are shown as a collapsible group.
+    pub group_tabs: bool,
+    /// Width of the vertical tab bar, in pixels.
+    pub side_tab_width: u32,
 }
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TabPosition {
+    #[default]
+    Top,
+    Left,
+}
+
+pub const SIDE_TAB_WIDTH: std::ops::RangeInclusive<u32> = 160..=480;
 
 impl Default for BehaviorSettings {
     fn default() -> Self {
@@ -119,6 +135,9 @@ impl Default for BehaviorSettings {
             restore_layout: true,
             confirm_close: true,
             inherit_cwd: true,
+            tab_position: TabPosition::Top,
+            group_tabs: true,
+            side_tab_width: 220,
         }
     }
 }
@@ -178,6 +197,10 @@ impl Settings {
             1.0
         };
         t.scrollback = t.scrollback.min(1_000_000);
+        self.behavior.side_tab_width = self
+            .behavior
+            .side_tab_width
+            .clamp(*SIDE_TAB_WIDTH.start(), *SIDE_TAB_WIDTH.end());
         if t.font_family.trim().is_empty() {
             t.font_family = TerminalSettings::default().font_family;
         }
@@ -278,6 +301,10 @@ mod tests {
         assert_eq!(s.terminal.font_size, 16.0);
         assert_eq!(s.terminal.font_family, "Menlo");
         assert!(s.behavior.restore_layout);
+        assert_eq!(s.behavior.tab_position, TabPosition::Top);
+        assert!(s.behavior.group_tabs);
+        let left: Settings = toml::from_str("[behavior]\ntab_position = \"left\"\n").unwrap();
+        assert_eq!(left.behavior.tab_position, TabPosition::Left);
     }
 
     #[test]
@@ -296,10 +323,12 @@ mod tests {
         let mut s = Settings::default();
         s.terminal.font_size = 500.0;
         s.terminal.line_height = f32::NAN;
+        s.behavior.side_tab_width = 5000;
         s.shell.program = Some("  ".into());
         let s = s.normalized();
         assert_eq!(s.terminal.font_size, 72.0);
         assert_eq!(s.terminal.line_height, 1.0);
+        assert_eq!(s.behavior.side_tab_width, 480);
         assert_eq!(s.shell.program, None);
     }
 }

@@ -6,6 +6,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Added
+
+- Vertical tabs — Settings → Window & Tabs → Tab bar → Left puts the tabs in a resizable list on the left
+- Tab groups — tabs opened from profiles in the same profile group are kept together in a collapsible, color-coded group (a Chrome-style chip in the top bar, a header in the vertical bar), with a menu to collapse, open another profile of the group, or close the group
+
 ## [0.1.0] - 2026-12-15
 
 ### Added

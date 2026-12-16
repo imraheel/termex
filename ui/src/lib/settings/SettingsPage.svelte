@@ -291,6 +291,26 @@
         </div>
       {:else if ui.settingsSection === 'behavior'}
         <h2>Window &amp; Tabs</h2>
+        <div class="line">
+          <div class="label"><span>Tab bar</span><small>Across the top, or a list on the left (drag its edge to resize).</small></div>
+          <select
+            value={s.behavior.tab_position}
+            onchange={(e) => settings.update((x) => (x.behavior.tab_position = value(e) as 'top' | 'left'))}
+          >
+            <option value="top">Top</option>
+            <option value="left">Left (vertical)</option>
+          </select>
+        </div>
+        <label class="line">
+          <div class="label">
+            <span>Group tabs by profile group</span><small>Tabs opened from profiles in the same group are kept together in a collapsible group.</small>
+          </div>
+          <input
+            type="checkbox"
+            checked={s.behavior.group_tabs}
+            onchange={(e) => settings.update((x) => (x.behavior.group_tabs = checked(e)))}
+          />
+        </label>
         <label class="line">
           <div class="label"><span>Restore tabs on launch</span><small>Reopen tabs, splits and SSH connections.</small></div>
           <input
