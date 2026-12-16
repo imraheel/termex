@@ -266,6 +266,7 @@
     width: 18px;
     height: 18px;
     opacity: 0;
+    justify-content: center;
   }
   .tab:hover .close,
   .tab.active .close {
