@@ -5,6 +5,12 @@
 <h1 align="center">Termex</h1>
 <h3 align="center">A fast, lightweight SSH terminal for the desktop.<br />Connect, manage servers, and move files with ease.</h3>
 
+<p align="center">
+  <img src="./assets/screenshot-01.png" alt="Termex terminal" width="80%" />
+  <img src="./assets/screenshot-02.png" alt="Termex terminal" width="80%" />
+  <img src="./assets/screenshot-03.png" alt="Termex terminal" width="80%" />
+</p>
+
 ## About
 
 Termex is a free, open-source SSH terminal and connection manager for macOS. It brings a local terminal, SSH sessions, saved connections, and an SFTP file browser together in one native-feeling app built with Rust, Tauri, Svelte, and xterm.js.
