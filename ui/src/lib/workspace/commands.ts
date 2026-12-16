@@ -121,6 +121,11 @@ export function runCommand(id: string) {
       return workspace.splitFocused('row', inherit());
     case 'split-down':
       return workspace.splitFocused('column', inherit());
+    case 'reconnect': {
+      const id = workspace.focusedPaneId;
+      if (id && workspace.paneTarget(id)) registry.get(id)?.reconnect();
+      return;
+    }
     case 'sftp': {
       const id = workspace.focusedPaneId;
       if (id && workspace.paneTarget(id)) void sftp.toggle(id);
@@ -191,6 +196,7 @@ export async function paneContextMenu(paneId: string) {
     'separator',
     ...(workspace.paneTarget(paneId)
       ? ([
+          { text: 'Reconnect', accelerator: accel('reconnect'), action: () => handle?.reconnect() },
           {
             text: sftp.isOpen(paneId) ? 'Close SFTP' : 'Browse Files (SFTP)',
             accelerator: accel('sftp'),

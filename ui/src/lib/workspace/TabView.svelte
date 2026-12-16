@@ -1,10 +1,10 @@
 <script lang="ts">
   import { shortcuts } from '../shortcuts.svelte';
-  import FolderOpen from '@lucide/svelte/icons/folder-open';
   import SettingsPage from '../settings/SettingsPage.svelte';
   import SftpPanel from '../sftp/SftpPanel.svelte';
   import { sftp } from '../sftp/sftp.svelte';
   import TerminalPane from '../terminal/TerminalPane.svelte';
+  import PaneHeader from './PaneHeader.svelte';
   import { computeLayout, panes, type Divider, type Rect } from './layout';
   import { workspace, type Tab } from './workspace.svelte';
   import { paneContextMenu } from './commands';
@@ -77,34 +77,32 @@
         class:dimmed={multi && !tab.zoomedPaneId && p.id !== tab.focusedPaneId}
         style="left:{pct(r.x)};top:{pct(r.y)};width:{pct(r.w)};height:{pct(r.h)};"
       >
-        <TerminalPane
-          paneId={p.id}
-          cwd={p.cwd}
-          ssh={p.ssh ?? null}
-          profileId={p.profileId ?? null}
-          deferConnect={p.deferConnect ?? false}
-          visible={active && !hidden}
-          geometry="{r.x},{r.y},{r.w},{r.h}"
-          focused={p.id === tab.focusedPaneId}
-          onFocus={() => workspace.focusPane(p.id)}
-          onClose={() => workspace.closePane(p.id)}
-          onTitle={(title) => (workspace.paneTitles[p.id] = title)}
-          onSession={() => {
-            workspace.revision++;
-            void workspace.pollInfo();
-          }}
-          onContextMenu={() => void paneContextMenu(p.id)}
-        />
         {#if p.ssh}
-          {#if sftp.isOpen(p.id)}
-            <SftpPanel paneId={p.id} />
-          {:else}
-            <button class="sftp-toggle" title="Browse files (SFTP) {shortcuts.label('sftp')}" onclick={() => void sftp.toggle(p.id, true)}>
-              <FolderOpen size={13} strokeWidth={1.8} aria-hidden="true" />
-              SFTP
-            </button>
-          {/if}
+          <PaneHeader paneId={p.id} target={p.ssh} profileId={p.profileId ?? null} />
         {/if}
+        <div class="pane-body">
+          <TerminalPane
+            paneId={p.id}
+            cwd={p.cwd}
+            ssh={p.ssh ?? null}
+            profileId={p.profileId ?? null}
+            deferConnect={p.deferConnect ?? false}
+            visible={active && !hidden}
+            geometry="{r.x},{r.y},{r.w},{r.h}"
+            focused={p.id === tab.focusedPaneId}
+            onFocus={() => workspace.focusPane(p.id)}
+            onClose={() => workspace.closePane(p.id)}
+            onTitle={(title) => (workspace.paneTitles[p.id] = title)}
+            onSession={() => {
+              workspace.revision++;
+              void workspace.pollInfo();
+            }}
+            onContextMenu={() => void paneContextMenu(p.id)}
+          />
+          {#if p.ssh && sftp.isOpen(p.id)}
+            <SftpPanel paneId={p.id} />
+          {/if}
+        </div>
       </div>
     {/each}
     {#if !tab.zoomedPaneId}
@@ -132,8 +130,15 @@
   }
   .pane {
     position: absolute;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
     transition: opacity 0.12s;
+  }
+  .pane-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
   }
   .pane.hidden {
     visibility: hidden;
@@ -172,32 +177,6 @@
   }
   .divider:hover::after {
     background: var(--accent);
-  }
-  .sftp-toggle {
-    position: absolute;
-    top: 6px;
-    right: 16px;
-    z-index: 3;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 22px;
-    padding: 0 8px;
-    border: 1px solid var(--border);
-    border-radius: 5px;
-    background: var(--bg-elevated);
-    color: var(--fg-muted);
-    font: inherit;
-    font-size: 11.5px;
-    opacity: 0;
-    transition: opacity 0.12s;
-  }
-  .pane:hover .sftp-toggle {
-    opacity: 1;
-  }
-  .sftp-toggle:hover {
-    color: var(--fg);
-    border-color: var(--border-strong);
   }
   .zoom-badge {
     position: absolute;

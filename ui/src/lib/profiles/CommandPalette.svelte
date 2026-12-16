@@ -26,6 +26,7 @@
     ['split-down', 'Split Down'],
     ['manage-profiles', 'Manage Profiles…'],
     ['import-ssh-config', 'Import from ~/.ssh/config…'],
+    ['reconnect', 'Reconnect'],
     ['sftp', 'Browse Files (SFTP)'],
     ['zoom-pane', 'Zoom Pane'],
     ['close-pane', 'Close Pane'],

@@ -11,6 +11,8 @@ export interface PaneHandle {
   hasSelection(): boolean;
   copySelection(): Promise<void>;
   paste(): Promise<void>;
+  /** SSH panes: drop the session and log in again with a fresh connection. */
+  reconnect(): void;
 }
 
 const handles = new Map<string, PaneHandle>();

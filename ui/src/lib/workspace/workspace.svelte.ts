@@ -20,6 +20,8 @@ function loadCollapsed(): Record<string, boolean> {
   }
 }
 
+export type PaneStatus = 'connecting' | 'connected' | 'disconnected';
+
 export interface Tab {
   id: string;
   root: L.LayoutNode;
@@ -62,6 +64,8 @@ class Workspace {
   paneTitles = $state<Record<string, string>>({});
   /** Polled from the backend: directory and foreground program, per pane. */
   paneInfo = $state<Record<string, PaneInfo>>({});
+  /** Connection state of SSH panes (drives the pane header). */
+  paneStatus = $state<Record<string, PaneStatus>>({});
   /** Bumped when something that should be saved changes outside `tabs` (e.g. a session id). */
   revision = $state(0);
   /** Tab groups (profile group ids) shown collapsed. Remembered between launches. */
@@ -370,6 +374,7 @@ class Workspace {
   private forgetPane(paneId: string) {
     delete this.paneTitles[paneId];
     delete this.paneInfo[paneId];
+    delete this.paneStatus[paneId];
     sftp.forget(paneId);
   }
 

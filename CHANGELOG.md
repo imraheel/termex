@@ -6,6 +6,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Added
+
+- SSH pane header — shows the connection (`user@host:port`) with a status dot, and buttons to reconnect and open SFTP
+- Reconnect (⌘R, also in the Shell menu, pane menu, and command palette) drops the session and logs in again with a fresh connection
+
+### Changed
+
+- A failed SSH connection can be retried with Enter instead of only closing the pane
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

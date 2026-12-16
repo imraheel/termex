@@ -17,6 +17,7 @@
   import { workspace } from '../workspace/workspace.svelte';
   import { AckBatcher } from './flow';
   import { registry } from './registry';
+  import { shortcuts } from '../shortcuts.svelte';
 
   interface Props {
     paneId: string;
@@ -111,9 +112,18 @@
     /** No session is running and a key decides what happens: `close` = any key closes the
      *  pane; `connect` = Enter (re)connects, Esc closes. */
     let waiting: null | 'close' | 'connect' = null;
+    /** Bumped by each (re)connect: events of an earlier attempt are ignored. */
+    let attempt = 0;
+    const setStatus = (s: 'connecting' | 'connected' | 'disconnected') => {
+      if (ssh && !disposed) workspace.paneStatus[paneId] = s;
+    };
     let acks = new AckBatcher((sid, bytes) => void ipc.ackSession(sid, bytes));
     const label = ssh ? ipc.targetLabel(ssh) : '';
     const dim = (text: string) => `\x1b[2m${text}\x1b[0m`;
+    const reconnectKeys = () => {
+      const key = shortcuts.label('reconnect');
+      return key ? `Enter or ${key}` : 'Enter';
+    };
 
     const send = (data: string, binary = false) => {
       if (waiting === 'close') return onClose();
@@ -130,6 +140,7 @@
     function sessionEnded(code: number | null, message: string | null) {
       sessionId = null;
       dropPrompts(paneId);
+      setStatus('disconnected');
       if (!ssh) {
         if (code === 0 || code === null) return onClose();
         waiting = 'close';
@@ -140,12 +151,23 @@
       if (code === 0) return onClose();
       const why = message ?? (code === null ? 'Connection closed' : `Remote shell exited with code ${code}`);
       waiting = 'connect';
-      xterm.write(`\r\n${dim(`[${why} — press Enter to reconnect, Esc to close]`)}\r\n`);
+      xterm.write(`\r\n${dim(`[${why} — press ${reconnectKeys()} to reconnect, Esc to close]`)}\r\n`);
+    }
+
+    /** Drop the session (if any) and log in again with a fresh connection. */
+    function reconnect() {
+      if (!ssh) return;
+      const old = sessionId;
+      sessionId = null;
+      dropPrompts(paneId);
+      if (old !== null) void ipc.closeSession(old);
+      xterm.write(`\r\n${dim(`[Reconnecting to ${label}…]`)}\r\n`);
+      start(true);
     }
 
     /** Connect using the profile's current settings when there is one (it may have been
      *  edited since this pane opened), sharing a live connection to the same place. */
-    async function connectSsh(fallback: ipc.SshTarget, handlers: ipc.SessionHandlers) {
+    async function connectSsh(fallback: ipc.SshTarget, handlers: ipc.SessionHandlers, fresh: boolean) {
       let target = fallback;
       if (profileId) {
         try {
@@ -155,27 +177,31 @@
           // Profile deleted: keep using where this pane was connected.
         }
       }
-      const share = workspace.sshSessionFor(target, paneId);
+      // A reconnect logs in again: the shared connection may be the one that's stuck.
+      const share = fresh ? null : workspace.sshSessionFor(target, paneId);
       // A new login may need saved passwords: unlock the vault first (or go on without).
       if (!share) await vault.ensureUnlocked();
       return ipc.openSshSession(target, share, xterm.cols, xterm.rows, handlers);
     }
 
-    /** Start the local shell, or (re)connect over SSH. */
-    function start() {
+    /** Start the local shell, or (re)connect over SSH (`fresh`: with a new connection). */
+    function start(fresh = false) {
       waiting = null;
+      const mine = ++attempt;
+      const current = () => !disposed && mine === attempt;
+      setStatus('connecting');
       acks.dispose();
       const batcher = (acks = new AckBatcher((sid, bytes) => void ipc.ackSession(sid, bytes)));
       /** Set once this attempt's session ended; a late open result must not revive it. */
       let ended = false;
       const handlers: ipc.SessionHandlers = {
         onOutput: (data) => {
-          if (disposed) return;
+          if (!current()) return;
           stats.onOutput(data);
           xterm.write(data, () => batcher.ack(data.length));
         },
         onEvent: (e) => {
-          if (disposed) return;
+          if (!current()) return;
           if (e.type === 'prompt') {
             ui.prompts.push({ id: e.id, paneId, label, request: e.request });
             return;
@@ -185,20 +211,28 @@
         },
       };
       const opening = ssh
-        ? connectSsh(ssh, handlers)
+        ? connectSsh(ssh, handlers, fresh)
         : ipc.openLocalSession(xterm.cols, xterm.rows, cwd, handlers);
       opening
         .then((sid) => {
-          if (disposed) return void ipc.closeSession(sid);
+          if (!current()) return void ipc.closeSession(sid);
           batcher.setId(sid);
           if (ended) return;
           sessionId = sid;
+          setStatus('connected');
           onSession(sid);
         })
         .catch((e) => {
+          if (!current()) return;
+          setStatus('disconnected');
+          // A remote pane can try again; a local shell that can't start just closes.
+          if (ssh) {
+            waiting = 'connect';
+            xterm.write(`\x1b[31mFailed to connect to ${label}: ${e}\x1b[0m\r\n${dim(`[press ${reconnectKeys()} to reconnect, Esc to close]`)}\r\n`);
+            return;
+          }
           waiting = 'close';
-          const what = ssh ? `connect to ${label}` : 'start shell';
-          xterm.write(`\x1b[31mFailed to ${what}: ${e}\x1b[0m\r\n${dim('[press any key to close]')}\r\n`);
+          xterm.write(`\x1b[31mFailed to start shell: ${e}\x1b[0m\r\n${dim('[press any key to close]')}\r\n`);
         });
     }
 
@@ -254,10 +288,12 @@
         const text = await readText().catch(() => '');
         if (text) xterm.paste(text);
       },
+      reconnect,
     });
 
     if (ssh && deferConnect) {
       waiting = 'connect';
+      setStatus('disconnected');
       xterm.write(dim(`${label} — press Enter to connect`) + '\r\n');
     } else {
       start();

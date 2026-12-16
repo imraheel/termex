@@ -72,6 +72,7 @@ pub const COMMANDS: &[Command] = &[
         "Connections",
         Some("CmdOrCtrl+Shift+O"),
     ),
+    cmd("reconnect", "Reconnect", "Connections", Some("CmdOrCtrl+R")),
     cmd("new-tab", "New Tab", "Tabs", Some("CmdOrCtrl+T")),
     cmd("close-tab", "Close Tab", "Tabs", Some("CmdOrCtrl+Shift+W")),
     cmd(
@@ -216,6 +217,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, bare: bool) -> tauri::Result<Menu<R
         .item(&item("import-ssh-config")?)
         .item(&item("manage-profiles")?)
         .separator()
+        .item(&item("reconnect")?)
         .item(&item("sftp")?)
         .separator()
         .item(&item("split-right")?)
