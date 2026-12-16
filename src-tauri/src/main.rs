@@ -29,7 +29,15 @@ fn main() {
         )
         .init();
 
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // The menu bar (and its shortcuts) is macOS only: on Windows a menu bar would sit in the
+    // window, so the UI handles the shortcuts there (ui/src/lib/workspace/keys.ts).
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .menu(|app| menu::build(app, false))
+        .on_menu_event(|app, event| menu::forward_event(app, event.id().as_ref()));
+
+    let app = builder
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
@@ -52,8 +60,6 @@ fn main() {
             sync::start(app.handle().clone());
             Ok(())
         })
-        .menu(|app| menu::build(app, false))
-        .on_menu_event(|app, event| menu::forward_event(app, event.id().as_ref()))
         .invoke_handler(tauri::generate_handler![
             commands::session_open_local,
             ssh::session_open_ssh,

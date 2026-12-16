@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isMac } from '../platform';
   import { shortcuts } from '../shortcuts.svelte';
   import ShortcutsSettings from './ShortcutsSettings.svelte';
   import AboutSettings from './AboutSettings.svelte';
@@ -251,7 +252,7 @@
         </label>
         <label class="line">
           <div class="label">
-            <span>Paste on right click</span><small>Instead of the menu; ⌃-click still opens the menu.</small>
+            <span>Paste on right click</span><small>Instead of the menu; {isMac ? '⌃-click' : 'Shift+right-click'} still opens the menu.</small>
           </div>
           <input
             type="checkbox"
@@ -259,24 +260,26 @@
             onchange={(e) => settings.update((x) => (x.terminal.paste_on_right_click = checked(e)))}
           />
         </label>
-        <label class="line">
-          <div class="label">
-            <span>Use ⌥ as Meta key</span><small>Off: ⌥ types special characters, like in other Mac apps.</small>
-          </div>
-          <input
-            type="checkbox"
-            checked={s.terminal.option_as_meta}
-            onchange={(e) => settings.update((x) => (x.terminal.option_as_meta = checked(e)))}
-          />
-        </label>
+        {#if isMac}
+          <label class="line">
+            <div class="label">
+              <span>Use ⌥ as Meta key</span><small>Off: ⌥ types special characters, like in other Mac apps.</small>
+            </div>
+            <input
+              type="checkbox"
+              checked={s.terminal.option_as_meta}
+              onchange={(e) => settings.update((x) => (x.terminal.option_as_meta = checked(e)))}
+            />
+          </label>
+        {/if}
       {:else if ui.settingsSection === 'shell'}
         <h2>Shell</h2>
         <p class="intro">For local tabs and panes. Changes apply to new ones.</p>
         <div class="line">
-          <div class="label"><span>Program</span><small>Empty: your login shell ($SHELL).</small></div>
+          <div class="label"><span>Program</span><small>{isMac ? 'Empty: your login shell ($SHELL).' : 'Empty: PowerShell (PowerShell 7 if installed).'}</small></div>
           <input
             class="wide"
-            placeholder="/bin/zsh"
+            placeholder={isMac ? '/bin/zsh' : 'pwsh.exe'}
             value={s.shell.program ?? ''}
             onchange={(e) => settings.update((x) => (x.shell.program = value(e).trim() || null))}
           />
@@ -455,7 +458,7 @@
     width: 320px;
   }
   .mono {
-    font-family: Menlo, monospace;
+    font-family: Menlo, Consolas, monospace;
     font-size: 12px;
     resize: vertical;
   }

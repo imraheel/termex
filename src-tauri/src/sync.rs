@@ -43,8 +43,15 @@ const PERIOD: Duration = Duration::from_secs(10 * 60);
 const MAX_BACKOFF: Duration = Duration::from_secs(15 * 60);
 const MIN_PASSPHRASE: usize = 8;
 
-/// Settings sections that follow you between Macs.
-const SYNCED_SETTINGS: &[&str] = &["terminal", "behavior", "shortcuts", "updates"];
+/// Settings sections that follow you between devices (both platforms' shortcuts: each device
+/// uses its own and passes the other's along).
+const SYNCED_SETTINGS: &[&str] = &[
+    "terminal",
+    "behavior",
+    "shortcuts",
+    "shortcuts_windows",
+    "updates",
+];
 /// Only SSH secrets are synced (not the sync token, nor the vault's remembered password).
 const SYNCED_SECRET_PREFIXES: &[&str] = &["ssh-password:", "ssh-passphrase:"];
 
@@ -193,6 +200,7 @@ pub fn changed(app: &AppHandle) {
 }
 
 /// The name other devices see in conflict reports.
+#[cfg(target_os = "macos")]
 fn device_name() -> String {
     std::process::Command::new("/usr/sbin/scutil")
         .args(["--get", "ComputerName"])
@@ -203,6 +211,14 @@ fn device_name() -> String {
         .map(|s| s.trim().to_owned())
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| "Mac".into())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn device_name() -> String {
+    ["COMPUTERNAME", "HOSTNAME"]
+        .into_iter()
+        .find_map(|v| std::env::var(v).ok().filter(|s| !s.is_empty()))
+        .unwrap_or_else(|| "PC".into())
 }
 
 // ---- Keychain
@@ -604,11 +620,23 @@ const TOKEN_PAGE: &str =
 
 #[tauri::command]
 pub fn sync_open_token_page() -> CmdResult {
-    std::process::Command::new("/usr/bin/open")
-        .arg(TOKEN_PAGE)
-        .spawn()
-        .map(drop)
-        .map_err(other)
+    open_url(TOKEN_PAGE)
+}
+
+/// Open a web page in the default browser.
+fn open_url(url: &str) -> CmdResult {
+    #[cfg(target_os = "macos")]
+    let mut cmd = std::process::Command::new("/usr/bin/open");
+    // Not `cmd /c start`: it would treat the `&` in the URL as a command separator.
+    #[cfg(target_os = "windows")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("rundll32");
+        c.arg("url.dll,FileProtocolHandler");
+        c
+    };
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let mut cmd = std::process::Command::new("xdg-open");
+    cmd.arg(url).spawn().map(drop).map_err(other)
 }
 
 #[derive(Serialize)]

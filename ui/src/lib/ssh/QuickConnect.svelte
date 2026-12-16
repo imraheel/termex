@@ -174,7 +174,7 @@
   input {
     width: 100%;
     box-sizing: border-box;
-    font: 13px Menlo, monospace;
+    font: 13px Menlo, Consolas, monospace;
     padding: 7px 9px;
     border-radius: 6px;
     border: 1px solid var(--border);
@@ -213,7 +213,7 @@
     display: flex;
     justify-content: space-between;
     text-align: left;
-    font: 12px Menlo, monospace;
+    font: 12px Menlo, Consolas, monospace;
     padding: 5px 8px;
     border: 0;
     border-radius: 4px;

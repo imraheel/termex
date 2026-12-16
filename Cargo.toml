@@ -5,7 +5,7 @@ members = ["src-tauri", "crates/*"]
 [workspace.package]
 version = "0.2.1"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.87"
 license = "GPL-3.0-only"
 repository = "https://github.com/imraheel/termex"
 
@@ -49,12 +49,12 @@ russh = { version = "0.66", default-features = false, features = [
 ssh2-config = "0.10"
 russh-sftp = "4"
 futures = "0.3"
-# macOS Keychain only for now; Windows Credential Manager comes with Windows support.
 # Vault: Argon2id key derivation + XChaCha20-Poly1305 (same versions russh already uses).
 argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
 chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "getrandom"] }
 zeroize = { version = "1.9", features = ["derive"] }
-keyring = { version = "3.6", default-features = false, features = ["apple-native"] }
+# macOS Keychain and Windows Credential Manager (each only compiled on its own platform).
+keyring = { version = "3.6", default-features = false, features = ["apple-native", "windows-native"] }
 
 [profile.release]
 lto = true

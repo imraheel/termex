@@ -50,7 +50,7 @@ pub fn scan_config(path: &Path) -> Result<ConfigScan, String> {
         .filter(|d| d.file_name().is_some_and(|n| n == ".ssh"))
         .and_then(Path::parent)
         .map(Path::to_owned)
-        .or_else(|| std::env::var_os("HOME").map(PathBuf::from));
+        .or_else(std::env::home_dir);
 
     let mut scan = ConfigScan::default();
     for block in config.get_hosts() {

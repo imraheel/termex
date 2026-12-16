@@ -1,6 +1,7 @@
-//! Native macOS menu bar. Custom items emit a `menu` event carrying the item id; the UI maps
-//! ids to actions (ui/src/lib/workspace/commands.ts). Their accelerators are the app's
-//! keyboard shortcuts: the defaults below, changed by `settings.shortcuts`.
+//! The commands that have keyboard shortcuts, and the macOS menu bar. Menu items emit a `menu`
+//! event carrying the item id; the UI maps ids to actions (ui/src/lib/workspace/commands.ts).
+//! Their accelerators are the app's keyboard shortcuts: the defaults below, changed by
+//! `settings.shortcuts`. Windows has no menu bar: the UI matches the shortcuts itself.
 
 use std::collections::BTreeMap;
 
@@ -18,20 +19,38 @@ pub struct Command {
     pub label: &'static str,
     /// Heading in the shortcuts settings.
     pub group: &'static str,
+    /// Default shortcut on this platform.
     pub default: Option<&'static str>,
+    // Both platforms' defaults, for the tests (`default` is the one in use).
+    #[serde(skip)]
+    #[cfg_attr(not(test), allow(dead_code))]
+    mac: Option<&'static str>,
+    #[serde(skip)]
+    #[cfg_attr(not(test), allow(dead_code))]
+    windows: Option<&'static str>,
 }
 
+/// A command with its default shortcut on macOS and on Windows/Linux. Windows terminals
+/// leave Ctrl+letter to the shell (Ctrl+C, Ctrl+D, Ctrl+R…), so their app shortcuts mostly
+/// use Ctrl+Shift, like Tabby's and Windows Terminal's.
 const fn cmd(
     id: &'static str,
     label: &'static str,
     group: &'static str,
-    default: Option<&'static str>,
+    mac: Option<&'static str>,
+    windows: Option<&'static str>,
 ) -> Command {
     Command {
         id,
         label,
         group,
-        default,
+        default: if cfg!(target_os = "macos") {
+            mac
+        } else {
+            windows
+        },
+        mac,
+        windows,
     }
 }
 
@@ -41,29 +60,34 @@ pub const COMMANDS: &[Command] = &[
         "Connect via SSH…",
         "Connections",
         Some("CmdOrCtrl+O"),
+        Some("Ctrl+Shift+O"),
     ),
     cmd(
         "command-palette",
         "Command Palette…",
         "Connections",
         Some("CmdOrCtrl+P"),
+        Some("Ctrl+Shift+P"),
     ),
     cmd(
         "new-profile",
         "New Profile…",
         "Connections",
         Some("CmdOrCtrl+Shift+N"),
+        Some("Ctrl+Shift+N"),
     ),
     cmd(
         "manage-profiles",
         "Manage Profiles…",
         "Connections",
         Some("CmdOrCtrl+Shift+P"),
+        None,
     ),
     cmd(
         "import-ssh-config",
         "Import from SSH Config…",
         "Connections",
+        None,
         None,
     ),
     cmd(
@@ -71,83 +95,213 @@ pub const COMMANDS: &[Command] = &[
         "Browse Files (SFTP)",
         "Connections",
         Some("CmdOrCtrl+Shift+O"),
+        Some("Ctrl+Shift+E"),
     ),
-    cmd("reconnect", "Reconnect", "Connections", Some("CmdOrCtrl+R")),
-    cmd("new-tab", "New Tab", "Tabs", Some("CmdOrCtrl+T")),
-    cmd("close-tab", "Close Tab", "Tabs", Some("CmdOrCtrl+Shift+W")),
+    cmd(
+        "reconnect",
+        "Reconnect",
+        "Connections",
+        Some("CmdOrCtrl+R"),
+        Some("Ctrl+Shift+R"),
+    ),
+    cmd(
+        "new-tab",
+        "New Tab",
+        "Tabs",
+        Some("CmdOrCtrl+T"),
+        Some("Ctrl+Shift+T"),
+    ),
+    cmd(
+        "close-tab",
+        "Close Tab",
+        "Tabs",
+        Some("CmdOrCtrl+Shift+W"),
+        Some("Ctrl+Shift+W"),
+    ),
     cmd(
         "next-tab",
         "Select Next Tab",
         "Tabs",
         Some("CmdOrCtrl+Shift+]"),
+        Some("Ctrl+Tab"),
     ),
     cmd(
         "prev-tab",
         "Select Previous Tab",
         "Tabs",
         Some("CmdOrCtrl+Shift+["),
+        Some("Ctrl+Shift+Tab"),
     ),
-    cmd("tab-1", "Select Tab 1", "Tabs", Some("CmdOrCtrl+1")),
-    cmd("tab-2", "Select Tab 2", "Tabs", Some("CmdOrCtrl+2")),
-    cmd("tab-3", "Select Tab 3", "Tabs", Some("CmdOrCtrl+3")),
-    cmd("tab-4", "Select Tab 4", "Tabs", Some("CmdOrCtrl+4")),
-    cmd("tab-5", "Select Tab 5", "Tabs", Some("CmdOrCtrl+5")),
-    cmd("tab-6", "Select Tab 6", "Tabs", Some("CmdOrCtrl+6")),
-    cmd("tab-7", "Select Tab 7", "Tabs", Some("CmdOrCtrl+7")),
-    cmd("tab-8", "Select Tab 8", "Tabs", Some("CmdOrCtrl+8")),
-    cmd("tab-9", "Select Last Tab", "Tabs", Some("CmdOrCtrl+9")),
-    cmd("split-right", "Split Right", "Panes", Some("CmdOrCtrl+D")),
+    cmd(
+        "tab-1",
+        "Select Tab 1",
+        "Tabs",
+        Some("CmdOrCtrl+1"),
+        Some("Alt+1"),
+    ),
+    cmd(
+        "tab-2",
+        "Select Tab 2",
+        "Tabs",
+        Some("CmdOrCtrl+2"),
+        Some("Alt+2"),
+    ),
+    cmd(
+        "tab-3",
+        "Select Tab 3",
+        "Tabs",
+        Some("CmdOrCtrl+3"),
+        Some("Alt+3"),
+    ),
+    cmd(
+        "tab-4",
+        "Select Tab 4",
+        "Tabs",
+        Some("CmdOrCtrl+4"),
+        Some("Alt+4"),
+    ),
+    cmd(
+        "tab-5",
+        "Select Tab 5",
+        "Tabs",
+        Some("CmdOrCtrl+5"),
+        Some("Alt+5"),
+    ),
+    cmd(
+        "tab-6",
+        "Select Tab 6",
+        "Tabs",
+        Some("CmdOrCtrl+6"),
+        Some("Alt+6"),
+    ),
+    cmd(
+        "tab-7",
+        "Select Tab 7",
+        "Tabs",
+        Some("CmdOrCtrl+7"),
+        Some("Alt+7"),
+    ),
+    cmd(
+        "tab-8",
+        "Select Tab 8",
+        "Tabs",
+        Some("CmdOrCtrl+8"),
+        Some("Alt+8"),
+    ),
+    cmd(
+        "tab-9",
+        "Select Last Tab",
+        "Tabs",
+        Some("CmdOrCtrl+9"),
+        Some("Alt+9"),
+    ),
+    cmd(
+        "split-right",
+        "Split Right",
+        "Panes",
+        Some("CmdOrCtrl+D"),
+        Some("Ctrl+Shift+S"),
+    ),
     cmd(
         "split-down",
         "Split Down",
         "Panes",
         Some("CmdOrCtrl+Shift+D"),
+        Some("Ctrl+Shift+D"),
     ),
-    cmd("close-pane", "Close Pane", "Panes", Some("CmdOrCtrl+W")),
+    cmd(
+        "close-pane",
+        "Close Pane",
+        "Panes",
+        Some("CmdOrCtrl+W"),
+        None,
+    ),
     cmd(
         "zoom-pane",
         "Zoom Pane",
         "Panes",
         Some("CmdOrCtrl+Shift+Enter"),
+        Some("Ctrl+Alt+Enter"),
     ),
     cmd(
         "focus-left",
         "Select Pane Left",
         "Panes",
         Some("CmdOrCtrl+Alt+Left"),
+        Some("Ctrl+Alt+Left"),
     ),
     cmd(
         "focus-right",
         "Select Pane Right",
         "Panes",
         Some("CmdOrCtrl+Alt+Right"),
+        Some("Ctrl+Alt+Right"),
     ),
     cmd(
         "focus-up",
         "Select Pane Above",
         "Panes",
         Some("CmdOrCtrl+Alt+Up"),
+        Some("Ctrl+Alt+Up"),
     ),
     cmd(
         "focus-down",
         "Select Pane Below",
         "Panes",
         Some("CmdOrCtrl+Alt+Down"),
+        Some("Ctrl+Alt+Down"),
     ),
-    cmd("select-all", "Select All", "Terminal", Some("CmdOrCtrl+A")),
-    cmd("clear", "Clear Buffer", "Terminal", Some("CmdOrCtrl+K")),
-    cmd("font-bigger", "Bigger", "Terminal", Some("CmdOrCtrl+=")),
-    cmd("font-smaller", "Smaller", "Terminal", Some("CmdOrCtrl+-")),
-    cmd("font-reset", "Actual Size", "Terminal", Some("CmdOrCtrl+0")),
-    cmd("settings", "Settings…", "App", Some("CmdOrCtrl+,")),
-    cmd("check-updates", "Check for Updates…", "App", None),
+    cmd(
+        "select-all",
+        "Select All",
+        "Terminal",
+        Some("CmdOrCtrl+A"),
+        Some("Ctrl+Shift+A"),
+    ),
+    cmd(
+        "clear",
+        "Clear Buffer",
+        "Terminal",
+        Some("CmdOrCtrl+K"),
+        None,
+    ),
+    cmd(
+        "font-bigger",
+        "Bigger",
+        "Terminal",
+        Some("CmdOrCtrl+="),
+        Some("Ctrl+="),
+    ),
+    cmd(
+        "font-smaller",
+        "Smaller",
+        "Terminal",
+        Some("CmdOrCtrl+-"),
+        Some("Ctrl+-"),
+    ),
+    cmd(
+        "font-reset",
+        "Actual Size",
+        "Terminal",
+        Some("CmdOrCtrl+0"),
+        Some("Ctrl+0"),
+    ),
+    cmd(
+        "settings",
+        "Settings…",
+        "App",
+        Some("CmdOrCtrl+,"),
+        Some("Ctrl+,"),
+    ),
+    cmd("check-updates", "Check for Updates…", "App", None, None),
     cmd(
         "toggle-hud",
         "Developer HUD",
         "App",
         Some("CmdOrCtrl+Alt+H"),
+        Some("Ctrl+Shift+Alt+H"),
     ),
-    cmd("quit", "Quit Termex", "App", Some("CmdOrCtrl+Q")),
+    cmd("quit", "Quit Termex", "App", Some("CmdOrCtrl+Q"), None),
 ];
 
 /// Shortcut of each command: its default, unless the user changed it (`""` = none).
@@ -170,7 +324,7 @@ pub fn shortcuts(overrides: &BTreeMap<String, String>) -> BTreeMap<&'static str,
 pub fn build<R: Runtime>(app: &AppHandle<R>, bare: bool) -> tauri::Result<Menu<R>> {
     let overrides = app
         .try_state::<AppConfig>()
-        .map(|c| c.settings().shortcuts)
+        .map(|c| c.settings().platform_shortcuts().clone())
         .unwrap_or_default();
     let keys = shortcuts(&overrides);
     let label = |id: &str| match id {
@@ -277,6 +431,9 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, bare: bool) -> tauri::Result<Menu<R
 
 /// Put the menu back in step with the settings (after shortcuts change).
 pub fn refresh<R: Runtime>(app: &AppHandle<R>, bare: bool) {
+    if !cfg!(target_os = "macos") {
+        return;
+    }
     match build(app, bare) {
         Ok(menu) => {
             if let Err(e) = app.set_menu(menu) {
@@ -304,7 +461,7 @@ pub struct ShortcutInfo {
 /// Every command that can have a shortcut, with its default and current one.
 #[tauri::command]
 pub fn shortcuts_list(config: State<'_, AppConfig>) -> Vec<ShortcutInfo> {
-    let keys = shortcuts(&config.settings().shortcuts);
+    let keys = shortcuts(config.settings().platform_shortcuts());
     COMMANDS
         .iter()
         .map(|c| ShortcutInfo {
@@ -337,12 +494,29 @@ mod tests {
     #[test]
     fn command_ids_are_unique_and_defaults_parse() {
         let mut ids = std::collections::HashSet::new();
-        let mut keys = std::collections::HashSet::new();
         for c in COMMANDS {
             assert!(ids.insert(c.id), "duplicate id {}", c.id);
-            if let Some(d) = c.default {
+        }
+        // Both platforms' defaults, whichever this test runs on.
+        for platform in [|c: &Command| c.mac, |c: &Command| c.windows] {
+            let mut keys = std::collections::HashSet::new();
+            for d in COMMANDS.iter().filter_map(platform) {
                 assert!(keys.insert(d), "{d} used twice");
                 assert!(d.parse::<muda::accelerator::Accelerator>().is_ok(), "{d}");
+            }
+        }
+    }
+
+    #[test]
+    fn windows_defaults_leave_terminal_keys_alone() {
+        // Plain Ctrl+letter belongs to the shell (Ctrl+C, Ctrl+D, Ctrl+R, Ctrl+W…).
+        for c in COMMANDS {
+            if let Some(d) = c.windows {
+                let plain_ctrl_letter = d.starts_with("Ctrl+")
+                    && d.len() == "Ctrl+X".len()
+                    && d.as_bytes()[5].is_ascii_alphabetic();
+                assert!(!plain_ctrl_letter, "{}: {d}", c.id);
+                assert!(!d.contains("CmdOrCtrl"), "{}: {d}", c.id);
             }
         }
     }
@@ -355,6 +529,7 @@ mod tests {
         let k = shortcuts(&o);
         assert_eq!(k["new-tab"].as_deref(), Some("CmdOrCtrl+Shift+T"));
         assert_eq!(k["clear"], None);
-        assert_eq!(k["split-right"].as_deref(), Some("CmdOrCtrl+D"));
+        let split = COMMANDS.iter().find(|c| c.id == "split-right").unwrap();
+        assert_eq!(k["split-right"].as_deref(), split.default);
     }
 }

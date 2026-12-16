@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isMac } from '../platform';
   import { shortcuts } from '../shortcuts.svelte';
   import * as ipc from '../ipc';
   import { loadRecents } from '../ssh/recents';
@@ -181,7 +182,7 @@
       <li class="none">No matches</li>
     {/each}
   </ul>
-  <footer>↵ open · ⌥↵ open in split · esc close</footer>
+  <footer>{isMac ? '↵ open · ⌥↵ open in split · esc close' : 'Enter open · Alt+Enter open in split · Esc close'}</footer>
 </dialog>
 
 <style>

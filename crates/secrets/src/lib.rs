@@ -81,8 +81,15 @@ impl SecretStore for Keychain {
 }
 
 fn keychain_error(e: keyring::Error) -> SecretError {
-    SecretError(format!("Keychain: {e}"))
+    SecretError(format!("{KEYCHAIN_NAME}: {e}"))
 }
+
+/// What the system's password store is called, for messages.
+pub const KEYCHAIN_NAME: &str = if cfg!(windows) {
+    "Windows Credential Manager"
+} else {
+    "Keychain"
+};
 
 /// Where the app's secrets go: the vault when one is set up, otherwise the Keychain.
 ///

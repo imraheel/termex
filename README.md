@@ -13,19 +13,19 @@
 
 ## About
 
-Termex is a free, open-source SSH terminal and connection manager for macOS. It brings a local terminal, SSH sessions, saved connections, and an SFTP file browser together in one native-feeling app built with Rust, Tauri, Svelte, and xterm.js.
+Termex is a free, open-source SSH terminal and connection manager for macOS and Windows. It brings a local terminal, SSH sessions, saved connections, and an SFTP file browser together in one native-feeling app built with Rust, Tauri, Svelte, and xterm.js.
 
-The SSH, SFTP, and terminal engines run in Rust, so the app is a ~7 MB download that starts in under a second and stays responsive under heavy output. Connections, settings, and layouts are stored locally in plain files you can edit, and saved passwords never touch them: they live in the macOS Keychain or an encrypted vault.
+The SSH, SFTP, and terminal engines run in Rust, so the app is a ~7 MB download that starts in under a second and stays responsive under heavy output. Connections, settings, and layouts are stored locally in plain files you can edit, and saved passwords never touch them: they live in the macOS Keychain, Windows Credential Manager, or an encrypted vault.
 
 ## Highlights
 
 - **Connect your way:** Quick connect with `user@host`, a full `ssh …` command, or a `~/.ssh/config` alias. Log in with your SSH agent, key files, password, or two-factor prompts, with `known_hosts` checks and one-key reconnect.
 - **Reach private servers:** Use jump hosts, including multi-hop chains. Tabs behind the same bastion share one login.
-- **Organize connections:** Save profiles in groups, mark favorites, search, and connect from the command palette (`⌘P`). Import your existing hosts from `~/.ssh/config`.
-- **Keep passwords safe:** Save passwords and key passphrases in the macOS Keychain, or in an optional encrypted vault (Argon2id + XChaCha20-Poly1305) with a master password and auto-lock.
+- **Organize connections:** Save profiles in groups, mark favorites, search, and connect from the command palette (`⌘P` on macOS, `Ctrl+Shift+P` on Windows). Import your existing hosts from `~/.ssh/config`.
+- **Keep passwords safe:** Save passwords and key passphrases in the macOS Keychain or Windows Credential Manager, or in an optional encrypted vault (Argon2id + XChaCha20-Poly1305) with a master password and auto-lock.
 - **Work in tabs and splits:** Split any pane; splitting an SSH pane opens another shell on the same connection, with no second login. Tabs and splits come back when you relaunch.
-- **Move files with SFTP:** Browse the server, upload and download files and folders, drag and drop from Finder, and follow progress in a transfer queue you can cancel.
-- **Sync your Macs:** Keep connections and settings the same everywhere through a secret GitHub gist, end-to-end encrypted with a passphrase only you know. Saved passwords can come along too.
+- **Move files with SFTP:** Browse the server, upload and download files and folders, drag and drop from Finder or File Explorer, and follow progress in a transfer queue you can cancel.
+- **Sync your computers:** Keep connections and settings the same everywhere through a secret GitHub gist, end-to-end encrypted with a passphrase only you know. Saved passwords can come along too.
 - **Make it yours:** Change any keyboard shortcut, pick from 13 color schemes, or import iTerm2 and Windows Terminal schemes.
 - **Stay up to date:** Termex checks for new versions and installs them when you click.
 
@@ -34,14 +34,17 @@ The SSH, SFTP, and terminal engines run in Rust, so the app is a ~7 MB download 
 | Platform                              | Release format |
 | ------------------------------------- | -------------- |
 | macOS 10.15+ (Intel)                  | `.dmg`         |
-| macOS 11+ (Apple silicon, Rosetta 2)  | `.dmg`         |
-| macOS (Apple silicon, native)         | Planned        |
-| Windows 10/11                         | Planned        |
+| macOS 11+ (Apple silicon)             | `.dmg`         |
+| Windows 10/11 (64-bit), preview       | `-setup.exe`   |
 | Linux                                 | Planned        |
 
 ## Download
 
-Get Termex from [GitHub Releases](https://github.com/imraheel/termex/releases). Download `Termex_<version>_x64.dmg`, open it, and drag **Termex** to **Applications**.
+Get Termex from [GitHub Releases](https://github.com/imraheel/termex/releases).
+
+### macOS
+
+Download `Termex_<version>_aarch64.dmg` (Apple silicon) or `Termex_<version>_x64.dmg` (Intel), open it, and drag **Termex** to **Applications**.
 
 Termex isn't signed with an Apple Developer ID yet, so macOS blocks it the first time you open it. Allow it once:
 
@@ -51,12 +54,18 @@ Termex isn't signed with an Apple Developer ID yet, so macOS blocks it the first
 
 After that Termex opens normally, and new versions install through **Settings → About & Updates**.
 
+### Windows
+
+Download `Termex_<version>_x64-setup.exe` and run it. It installs for your user account, so it doesn't need administrator rights. Termex needs the Microsoft Edge WebView2 runtime: Windows 11 has it, and on Windows 10 the installer downloads it if it's missing.
+
+Termex isn't code-signed yet, so Microsoft Defender SmartScreen may warn that it doesn't recognize the app. Click **More info**, then **Run anyway**. New versions install through **Settings → About & Updates**.
+
 ## Build from source
 
 ### Prerequisites
 
-- macOS with the Xcode command-line tools (`xcode-select --install`)
-- [Rust](https://rustup.rs) 1.85 or later
+- macOS with the Xcode command-line tools (`xcode-select --install`), or Windows 10/11 with the [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) ("Desktop development with C++") and WebView2
+- [Rust](https://rustup.rs) 1.87 or later
 - Node.js 20 or later with Corepack (`corepack enable`), which provides the pnpm version pinned in `package.json`
 
 ### Run
@@ -68,7 +77,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-`pnpm dev` starts the app with hot reload. To create a release build, run `pnpm build`; the `.app` and `.dmg` are written to `target/release/bundle/`.
+`pnpm dev` starts the app with hot reload. To create a release build, run `pnpm build`; the `.app` and `.dmg` (macOS) or the `-setup.exe` installer (Windows) are written to `target/release/bundle/`.
 
 ### Test
 
@@ -79,7 +88,7 @@ pnpm check                                              # TypeScript and Svelte 
 pnpm test                                               # front-end unit tests
 ```
 
-The SSH and SFTP tests run against an in-process SSH server (SFTP through the system's OpenSSH `sftp-server`), so they need no Docker or running `sshd`.
+The SSH and SFTP tests run against an in-process SSH server (SFTP through the system's OpenSSH `sftp-server`), so they need no Docker or running `sshd`. They run on macOS (and Linux) only.
 
 ## How to contribute
 

@@ -34,7 +34,10 @@ export interface Settings {
   vault: { auto_lock_minutes: number };
   updates: { auto_check: boolean };
   /** Shortcuts changed from their defaults: command id → accelerator, '' for none. */
+  /** Shortcut changes on macOS. */
   shortcuts: Record<string, string>;
+  /** Shortcut changes on Windows (each device keeps both; see `platform.ts`). */
+  shortcuts_windows: Record<string, string>;
   dev: { show_hud: boolean };
 }
 
@@ -68,6 +71,7 @@ export function defaultSettings(): Settings {
     vault: { auto_lock_minutes: 15 },
     updates: { auto_check: true },
     shortcuts: {},
+    shortcuts_windows: {},
     dev: { show_hud: false },
   };
 }

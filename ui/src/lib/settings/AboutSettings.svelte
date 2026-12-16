@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { FILE_MANAGER } from '../platform';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
   import CircleArrowDown from '@lucide/svelte/icons/circle-arrow-down';
   import * as ipc from '../ipc';
@@ -85,7 +86,7 @@
     <small class="path">{info?.config_dir ?? ''}</small>
   </div>
   <button class="btn" disabled={!info?.config_dir} onclick={() => info?.config_dir && void ipc.revealPath(info.config_dir)}>
-    Show in Finder
+    Show in {FILE_MANAGER}
   </button>
 </div>
 
@@ -180,7 +181,7 @@
     font-size: 12px;
   }
   .path {
-    font-family: Menlo, monospace;
+    font-family: Menlo, Consolas, monospace;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

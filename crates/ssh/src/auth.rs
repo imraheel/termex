@@ -239,6 +239,37 @@ pub async fn authenticate(
     Err(AuthError::Failed { tried })
 }
 
+type Agent = AgentClient<Box<dyn russh::keys::agent::client::AgentStream + Send + Unpin>>;
+
+/// The user's SSH agent: `SSH_AUTH_SOCK` on macOS/Linux.
+#[cfg(unix)]
+async fn connect_agent() -> Result<Agent, russh::keys::Error> {
+    Ok(AgentClient::connect_env().await?.dynamic())
+}
+
+/// The user's SSH agent on Windows: the pipe in `SSH_AUTH_SOCK` if set, else the Windows
+/// OpenSSH agent service, else Pageant (PuTTY).
+#[cfg(windows)]
+async fn connect_agent() -> Result<Agent, russh::keys::Error> {
+    const OPENSSH_PIPE: &str = r"\\.\pipe\openssh-ssh-agent";
+    let pipe = std::env::var("SSH_AUTH_SOCK")
+        .ok()
+        .filter(|p| !p.is_empty())
+        .unwrap_or_else(|| OPENSSH_PIPE.into());
+    match AgentClient::connect_named_pipe(&pipe).await {
+        Ok(agent) => Ok(agent.dynamic()),
+        Err(pipe_err) => match AgentClient::connect_pageant().await {
+            Ok(agent) => Ok(agent.dynamic()),
+            Err(_) => Err(pipe_err),
+        },
+    }
+}
+
+#[cfg(not(any(unix, windows)))]
+async fn connect_agent() -> Result<Agent, russh::keys::Error> {
+    Err(russh::keys::Error::AgentFailure)
+}
+
 async fn try_agent(
     handle: &mut Handle,
     user: &str,
@@ -247,7 +278,7 @@ async fn try_agent(
     offered: &mut HashSet<Vec<u8>>,
     tried: &mut Vec<&'static str>,
 ) -> Result<Step, AuthError> {
-    let mut agent = match AgentClient::connect_env().await {
+    let mut agent = match connect_agent().await {
         Ok(a) => a,
         Err(e) => {
             tracing::debug!(error = %e, "no SSH agent available");

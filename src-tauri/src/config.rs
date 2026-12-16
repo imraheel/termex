@@ -55,7 +55,8 @@ impl AppConfig {
                 .save(&paths.settings())
                 .map_err(|e| CommandError::Other(e.to_string()))?;
         }
-        let shortcuts_changed = self.settings.read().shortcuts != settings.shortcuts;
+        let shortcuts_changed =
+            self.settings.read().platform_shortcuts() != settings.platform_shortcuts();
         *self.settings.write() = settings.clone();
         if shortcuts_changed {
             crate::menu::refresh(app, false);

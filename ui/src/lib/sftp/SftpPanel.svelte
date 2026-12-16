@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isMac } from '../platform';
   import CornerLeftUp from '@lucide/svelte/icons/corner-left-up';
   import File from '@lucide/svelte/icons/file';
   import FileSymlink from '@lucide/svelte/icons/file-symlink';
@@ -170,7 +171,13 @@
     if (form || editingPath !== null) return;
     const names = visible.map((v) => v.name);
     const at = anchor ? names.indexOf(anchor) : -1;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    // ⌘ on macOS, Ctrl elsewhere. The parent folder: ⌘↑, or Alt+↑ like File Explorer.
+    const mod = isMac ? e.metaKey : e.ctrlKey;
+    const parentKey = e.key === 'ArrowUp' && (isMac ? e.metaKey : e.altKey);
+    if (parentKey) {
+      e.preventDefault();
+      goUp();
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!names.length) return;
       const next = e.key === 'ArrowDown' ? Math.min(names.length - 1, at + 1) : Math.max(0, at - 1);
@@ -180,17 +187,15 @@
     } else if (e.key === 'Enter') {
       const sel = selectedEntries();
       if (sel.length === 1) activate(sel[0]);
-    } else if ((e.key === 'Backspace' && e.metaKey) || e.key === 'Delete') {
+    } else if ((e.key === 'Backspace' && mod) || e.key === 'Delete') {
       e.preventDefault();
       void remove(selectedEntries());
-    } else if (e.key === 'ArrowUp' && e.metaKey) {
-      goUp();
     } else if (e.key === 'Backspace' && path && path !== '/') {
       goUp();
-    } else if (e.key === 'a' && e.metaKey) {
+    } else if (e.key === 'a' && mod) {
       e.preventDefault();
       selected = new Set(names);
-    } else if (e.key === 'f' && e.metaKey) {
+    } else if (e.key === 'f' && mod) {
       e.preventDefault();
       showFilter = true;
     } else if (e.key === 'Escape') {
@@ -428,7 +433,7 @@
       <button class="tool" title="Refresh" onclick={() => void refresh()}>
         <RefreshCw size={15} aria-hidden="true" class={loading ? 'spin' : ''} />
       </button>
-      <button class="tool" class:on={showFilter} title="Filter (⌘F)" onclick={() => ((showFilter = !showFilter), (filter = ''))}>
+      <button class="tool" class:on={showFilter} title="Filter ({isMac ? '⌘F' : 'Ctrl+F'})" onclick={() => ((showFilter = !showFilter), (filter = ''))}>
         <Funnel size={15} aria-hidden="true" />
       </button>
       <button class="tool" title="New folder" onclick={() => startForm('mkdir')}>
@@ -636,7 +641,7 @@
   .path-input {
     flex: 1;
     height: 24px;
-    font-family: var(--mono, Menlo, monospace);
+    font-family: var(--mono, Menlo, Consolas, monospace);
     font-size: 12px;
   }
   .tools {
@@ -695,7 +700,7 @@
   }
   .bar input.mode {
     flex: 0 0 70px;
-    font-family: Menlo, monospace;
+    font-family: Menlo, Consolas, monospace;
   }
   .form-label {
     color: var(--fg-muted);
@@ -791,7 +796,7 @@
   }
   .mode {
     width: 84px;
-    font-family: Menlo, monospace;
+    font-family: Menlo, Consolas, monospace;
     font-size: 11px;
   }
   .empty {

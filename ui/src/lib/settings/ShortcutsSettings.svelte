@@ -6,9 +6,10 @@
   import * as ipc from '../ipc';
   import { settings } from '../settings.svelte';
   import { shortcuts } from '../shortcuts.svelte';
+  import { isMac, SHORTCUTS_KEY } from '../platform';
 
   /** Taken by macOS or the Edit menu; binding them would break copy/paste/hide. */
-  const RESERVED: [string, string][] = [
+  const MAC_RESERVED: [string, string][] = [
     ['CmdOrCtrl+C', 'Copy'],
     ['CmdOrCtrl+V', 'Paste'],
     ['CmdOrCtrl+X', 'Cut'],
@@ -19,6 +20,18 @@
     ['CmdOrCtrl+Tab', 'the app switcher'],
     ['CmdOrCtrl+Space', 'Spotlight'],
   ];
+  /** Taken by Windows, or by the terminal's own copy and paste. */
+  const WINDOWS_RESERVED: [string, string][] = [
+    ['Ctrl+C', 'interrupting programs (and copying a selection)'],
+    ['Ctrl+V', 'Paste'],
+    ['Ctrl+Shift+C', 'Copy'],
+    ['Ctrl+Shift+V', 'Paste'],
+    ['Shift+Insert', 'Paste'],
+    ['Alt+F4', 'closing the window'],
+    ['Alt+Tab', 'the app switcher'],
+    ['Alt+Space', 'the window menu'],
+  ];
+  const RESERVED = isMac ? MAC_RESERVED : WINDOWS_RESERVED;
 
   let recording = $state<string | null>(null);
   let message = $state<{ id: string; text: string; error?: boolean } | null>(null);
@@ -33,12 +46,13 @@
     }
     return [...out];
   });
-  const changed = $derived(Object.keys(settings.current.shortcuts ?? {}).length > 0);
+  const changed = $derived(Object.keys(settings.current[SHORTCUTS_KEY] ?? {}).length > 0);
 
   function start(id: string) {
     if (recording === id) return stop();
     recording = id;
     message = null;
+    shortcuts.recording = true;
     void ipc.shortcutsRecording(true);
     window.addEventListener('keydown', onKey, true);
   }
@@ -46,6 +60,7 @@
   function stop() {
     if (recording === null) return;
     recording = null;
+    shortcuts.recording = false;
     window.removeEventListener('keydown', onKey, true);
     void ipc.shortcutsRecording(false);
   }
@@ -69,13 +84,13 @@
     const accel = r.accelerator;
     const reserved = RESERVED.find(([a]) => sameAccelerator(a, accel));
     if (reserved) {
-      message = { id, text: `${displayAccelerator(accel)} is used by macOS for ${reserved[1]}.`, error: true };
+      message = { id, text: `${displayAccelerator(accel)} is used by ${isMac ? 'macOS' : 'Windows'} for ${reserved[1]}.`, error: true };
       return;
     }
     try {
       await ipc.shortcutValidate(accel);
     } catch {
-      message = { id, text: `${displayAccelerator(accel)} can't be used as a menu shortcut.`, error: true };
+      message = { id, text: `${displayAccelerator(accel)} can't be used as a shortcut.`, error: true };
       return;
     }
     const other = shortcuts.commands.find((c) => c.id !== id && sameAccelerator(shortcuts.current(c.id), accel));
@@ -97,7 +112,7 @@
   </div>
   <button class="btn small" disabled={!changed} onclick={() => shortcuts.resetAll()}>Reset All to Defaults</button>
 </div>
-<p class="hint">Click a shortcut, then press the new keys. Esc cancels, ⌫ removes the shortcut.</p>
+<p class="hint">Click a shortcut, then press the new keys. Esc cancels, {isMac ? '⌫' : 'Backspace'} removes the shortcut.</p>
 
 {#each groups as [group, list] (group)}
   <h3>{group}</h3>

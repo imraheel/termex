@@ -19,10 +19,24 @@ pub struct Settings {
     pub behavior: BehaviorSettings,
     pub vault: VaultSettings,
     pub updates: UpdateSettings,
-    /// Keyboard shortcuts changed from their defaults: command id → accelerator
+    /// Keyboard shortcuts on macOS changed from their defaults: command id → accelerator
     /// (`CmdOrCtrl+Shift+O`), or `""` for none.
     pub shortcuts: BTreeMap<String, String>,
+    /// The same on Windows (and Linux). Kept apart because the keys differ (⌘ vs Ctrl+Shift);
+    /// every device keeps both, so sync carries each platform's shortcuts unchanged.
+    pub shortcuts_windows: BTreeMap<String, String>,
     pub dev: DevSettings,
+}
+
+impl Settings {
+    /// This platform's shortcut changes.
+    pub fn platform_shortcuts(&self) -> &BTreeMap<String, String> {
+        if cfg!(target_os = "macos") {
+            &self.shortcuts
+        } else {
+            &self.shortcuts_windows
+        }
+    }
 }
 
 impl Default for Settings {
@@ -35,6 +49,7 @@ impl Default for Settings {
             vault: VaultSettings::default(),
             updates: UpdateSettings::default(),
             shortcuts: BTreeMap::new(),
+            shortcuts_windows: BTreeMap::new(),
             dev: DevSettings::default(),
         }
     }
@@ -61,15 +76,16 @@ pub struct TerminalSettings {
 impl Default for TerminalSettings {
     fn default() -> Self {
         Self {
-            font_family: "Menlo".into(),
+            font_family: if cfg!(windows) { "Consolas" } else { "Menlo" }.into(),
             font_size: 13.0,
             line_height: 1.0,
             cursor_style: CursorStyle::Block,
             cursor_blink: true,
             scrollback: 10_000,
             color_scheme: "termex-dark".into(),
-            copy_on_select: false,
-            paste_on_right_click: false,
+            // Windows terminals copy on select and paste on right click by default.
+            copy_on_select: cfg!(windows),
+            paste_on_right_click: cfg!(windows),
             option_as_meta: true,
             bell: Bell::Visual,
         }
@@ -95,7 +111,7 @@ pub enum Bell {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ShellSettings {
-    /// Program to run; `None` uses `$SHELL` as a login shell.
+    /// Program to run; `None` uses `$SHELL` as a login shell (PowerShell on Windows).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub program: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

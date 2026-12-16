@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { KEYCHAIN } from '../platform';
   import X from '@lucide/svelte/icons/x';
   import * as ipc from '../ipc';
   import type { AuthMethod, Profile } from '../ipc';
@@ -36,7 +37,7 @@
   let showPassword = $state(false);
 
   const auth = $derived(draft?.auth ?? 'auto');
-  const store = $derived(vault.status.enabled ? 'the vault' : 'the Keychain');
+  const store = $derived(vault.status.enabled ? 'the vault' : `the ${KEYCHAIN}`);
 
   $effect(() => {
     if (ui.editor && !dialog.open) {
@@ -576,7 +577,7 @@
     height: 30px;
   }
   code {
-    font-family: Menlo, monospace;
+    font-family: Menlo, Consolas, monospace;
     font-size: 11px;
   }
   .jumps {
@@ -674,7 +675,7 @@
     border-radius: 7px;
     background: var(--bg);
     border: 1px solid var(--border);
-    font: 11.5px/1.5 Menlo, monospace;
+    font: 11.5px/1.5 Menlo, Consolas, monospace;
     color: var(--fg-muted);
     max-height: 140px;
     overflow: auto;

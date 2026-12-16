@@ -229,7 +229,7 @@ pub fn resolve(
     ssh_config: Option<&Path>,
     default_identities: &[PathBuf],
 ) -> Resolved {
-    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let home = std::env::home_dir();
     let params = ssh_config
         .and_then(load_config)
         .map(|c| ConfigValues::from(c.query(&target.host)))
@@ -348,7 +348,7 @@ fn config_home(path: &Path) -> Option<PathBuf> {
     if dir.file_name().is_some_and(|n| n == ".ssh") {
         return dir.parent().map(Path::to_owned);
     }
-    std::env::var_os("HOME").map(PathBuf::from)
+    std::env::home_dir()
 }
 
 pub(crate) fn load_config(path: &Path) -> Option<ssh2_config::SshConfig> {

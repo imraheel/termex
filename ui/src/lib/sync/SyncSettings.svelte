@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isMac, KEYCHAIN, OTHER_DEVICE, THIS_DEVICE, YOUR_DEVICES } from '../platform';
   import Cloud from '@lucide/svelte/icons/cloud';
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
@@ -99,7 +100,7 @@
 
 <h2>Sync</h2>
 <p class="intro">
-  Keep your connections and settings the same on all your Macs. Everything is encrypted on this Mac with a
+  Keep your connections and settings the same on all {YOUR_DEVICES}. Everything is encrypted on {THIS_DEVICE} with a
   passphrase only you know, then stored in a secret gist in your GitHub account.
 </p>
 
@@ -121,7 +122,7 @@
       <h4>1. Connect to GitHub</h4>
       <p class="help">
         Create a personal access token with only the <b>gist</b> scope, and paste it here. It's kept in the
-        macOS Keychain.
+        {isMac ? 'macOS Keychain' : KEYCHAIN}.
       </p>
       <button type="button" class="btn link-btn" onclick={() => void ipc.syncOpenTokenPage()}>
         Create a token on GitHub <ExternalLink size={12} aria-hidden="true" />
@@ -146,9 +147,9 @@
         Signed in as <b>@{check?.login}</b>.
         {#if joining}
           This account already has Termex sync data, last updated {ago(Date.parse(check?.existing?.updated_at ?? ''), now)}.
-          Enter the passphrase you chose on your other Mac. Your profiles here are kept and merged in.
+          Enter the passphrase you chose on your other {isMac ? 'Mac' : 'computer'}. Your profiles here are kept and merged in.
         {:else}
-          It encrypts everything before it leaves this Mac. You'll enter it once on each of your other Macs.
+          It encrypts everything before it leaves {THIS_DEVICE}. You'll enter it once on each of {YOUR_DEVICES}.
         {/if}
       </p>
       <label>
@@ -199,7 +200,7 @@
 
   {#if status.phase === 'passphrase'}
     <form class="card" onsubmit={(e) => (e.preventDefault(), pw && run(() => ipc.syncUnlock(pw), reset))}>
-      <p class="help">The sync passphrase is needed on this Mac (it may have been changed on another Mac).</p>
+      <p class="help">The sync passphrase is needed on {THIS_DEVICE} (it may have been changed on {OTHER_DEVICE}).</p>
       <label><span>Sync passphrase</span><input type="password" bind:value={pw} autocomplete="current-password" /></label>
       <div class="actions">
         <button class="btn primary" disabled={!pw || busy}>{busy ? 'Checking…' : 'Continue'}</button>
@@ -250,7 +251,7 @@
   <label class="line">
     <div class="label">
       <span>Sync saved passwords</span>
-      <small>From the Keychain or the vault (while it's unlocked).</small>
+      <small>From the {KEYCHAIN} or the vault (while it's unlocked).</small>
     </div>
     <input
       type="checkbox"
@@ -284,7 +285,7 @@
   {/if}
   <div class="line">
     <div class="label">
-      <span>Turn off sync</span><small>Your profiles and settings stay on this Mac.</small>
+      <span>Turn off sync</span><small>Your profiles and settings stay on {THIS_DEVICE}.</small>
     </div>
     <button class="btn danger" onclick={() => ((form = 'off'), (deleteRemote = false))}>Turn Off…</button>
   </div>

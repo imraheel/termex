@@ -585,10 +585,7 @@ impl Sftp {
         let mut file = tokio::fs::File::open(local)
             .await
             .map_err(|e| io_failure("Could not read", local, e))?;
-        let mode = file.metadata().await.ok().map(|m| {
-            use std::os::unix::fs::PermissionsExt;
-            m.permissions().mode() & 0o777
-        });
+        let mode = local_mode(&file).await;
         let attrs = FileAttributes {
             permissions: mode,
             ..FileAttributes::empty()
@@ -657,6 +654,20 @@ impl Sftp {
             }
         }
     }
+}
+
+/// The file's permission bits, to give the uploaded copy. Windows files have none: the server
+/// applies its default (umask), as `scp` from Windows does.
+#[cfg(unix)]
+async fn local_mode(file: &tokio::fs::File) -> Option<u32> {
+    use std::os::unix::fs::PermissionsExt;
+    let meta = file.metadata().await.ok()?;
+    Some(meta.permissions().mode() & 0o777)
+}
+
+#[cfg(not(unix))]
+async fn local_mode(_file: &tokio::fs::File) -> Option<u32> {
+    None
 }
 
 fn remote_path(base: &str, rel: &Path) -> String {

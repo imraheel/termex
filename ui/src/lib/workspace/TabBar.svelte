@@ -15,6 +15,8 @@
   import { settings } from '../settings.svelte';
   import { profiles } from '../profiles/profiles.svelte';
   import { groupColor, segments } from './tabGroups';
+  import { isMac } from '../platform';
+  import WindowControls from './WindowControls.svelte';
 
   let barEl: HTMLElement | undefined = $state();
   let renamingId = $state<string | null>(null);
@@ -229,8 +231,9 @@
 
 {#if vertical}
   <aside class="side" style="width:{sideWidth}px" aria-label="Tabs">
-    <!-- Room for the macOS window buttons; drags the window. -->
-    <div class="side-top" data-tauri-drag-region></div>
+    <!-- Room for the macOS window buttons (Windows: lines up with the title strip); drags the
+         window. -->
+    <div class="side-top" class:mac={isMac} data-tauri-drag-region></div>
     <div class="side-tabs" bind:this={barEl}>
       {@render segmentList()}
       <button
@@ -252,7 +255,7 @@
     <div class="resize" class:active={liveWidth !== null} title="Drag to resize" onpointerdown={startResize}></div>
   </aside>
 {:else}
-  <div class="bar" data-tauri-drag-region>
+  <div class="bar" class:mac={isMac} data-tauri-drag-region>
     <div class="tabs" data-tauri-drag-region bind:this={barEl}>
       {@render segmentList()}
     </div>
@@ -267,6 +270,7 @@
     <div class="spacer" data-tauri-drag-region></div>
     {@render pills()}
     {@render tools()}
+    {#if !isMac}<WindowControls />{/if}
   </div>
 {/if}
 
@@ -411,15 +415,18 @@
     display: flex;
     align-items: stretch;
     height: 38px;
-    /* Room for the macOS traffic-light buttons (overlay title bar). */
-    padding-left: 78px;
+    padding-left: 6px;
     background: var(--bg-chrome);
     border-bottom: 1px solid var(--border);
     user-select: none;
     -webkit-user-select: none;
     box-sizing: border-box;
   }
-  .bar .tool:last-child {
+  /* Room for the macOS traffic-light buttons (overlay title bar). */
+  .bar.mac {
+    padding-left: 78px;
+  }
+  .bar.mac .tool:last-child {
     margin-right: 8px;
   }
   .tabs {
@@ -523,6 +530,9 @@
   }
   .side-top {
     flex: none;
+    height: 32px;
+  }
+  .side-top.mac {
     height: 38px;
   }
   .side-tabs {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { KEYCHAIN, THIS_DEVICE } from '../platform';
   import LockKeyhole from '@lucide/svelte/icons/lock-keyhole';
   import * as ipc from '../ipc';
   import { workspace } from '../workspace/workspace.svelte';
@@ -75,7 +76,7 @@
       {#if error}<p class="error" role="alert">{error}</p>{/if}
       <label class="check">
         <input type="checkbox" bind:checked={remember} />
-        <span>Unlock automatically on this Mac (keeps the master password in the Keychain)</span>
+        <span>Unlock automatically on {THIS_DEVICE} (keeps the master password in the {KEYCHAIN})</span>
       </label>
       <div class="actions">
         <button type="button" class="btn" onclick={skip}>Continue Without</button>

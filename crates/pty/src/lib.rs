@@ -21,7 +21,7 @@ const OUTPUT_QUEUE: usize = 16;
 
 #[derive(Debug, Clone)]
 pub struct PtyOptions {
-    /// Program to run. Defaults to `$SHELL`, then `/bin/zsh`.
+    /// Program to run. Defaults to the user's shell (see `default_shell`).
     pub program: Option<String>,
     /// Arguments. Defaults to `["-l"]` (login shell) when `program` is the default shell.
     pub args: Option<Vec<String>>,
@@ -58,6 +58,39 @@ fn size(cols: u16, rows: u16) -> PtySize {
     }
 }
 
+/// The user's shell and its arguments, when the settings name none: their login shell on
+/// macOS/Linux; PowerShell on Windows (PowerShell 7 if installed, else Windows PowerShell).
+#[cfg(unix)]
+fn default_shell() -> (String, Vec<String>) {
+    let shell = std::env::var("SHELL")
+        .ok()
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "/bin/zsh".into());
+    (shell, vec!["-l".into()])
+}
+
+#[cfg(windows)]
+fn default_shell() -> (String, Vec<String>) {
+    let shell = ["pwsh.exe", "powershell.exe"]
+        .into_iter()
+        .find(|exe| on_path(exe))
+        .map(str::to_owned)
+        .or_else(|| std::env::var("COMSPEC").ok())
+        .unwrap_or_else(|| "cmd.exe".into());
+    let args = if shell.ends_with("cmd.exe") {
+        Vec::new()
+    } else {
+        vec!["-NoLogo".into()]
+    };
+    (shell, args)
+}
+
+#[cfg(windows)]
+fn on_path(exe: &str) -> bool {
+    std::env::var_os("PATH")
+        .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(exe).is_file()))
+}
+
 pub fn spawn_local(opts: PtyOptions) -> Result<SpawnedSession, SessionError> {
     let pair = native_pty_system()
         .openpty(size(opts.cols, opts.rows))
@@ -65,10 +98,7 @@ pub fn spawn_local(opts: PtyOptions) -> Result<SpawnedSession, SessionError> {
 
     let (program, default_args) = match opts.program {
         Some(p) => (p, Vec::new()),
-        None => (
-            std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".into()),
-            vec!["-l".to_string()],
-        ),
+        None => default_shell(),
     };
     let mut cmd = CommandBuilder::new(&program);
     cmd.args(opts.args.unwrap_or(default_args));
@@ -80,7 +110,7 @@ pub fn spawn_local(opts: PtyOptions) -> Result<SpawnedSession, SessionError> {
     cmd.env("TERM_PROGRAM", "Termex");
     cmd.env("TERM_PROGRAM_VERSION", env!("CARGO_PKG_VERSION"));
     // Apps launched from Finder get no locale; without one, shells mangle UTF-8 input.
-    if std::env::var_os("LANG").is_none() {
+    if cfg!(unix) && std::env::var_os("LANG").is_none() {
         cmd.env("LANG", "en_US.UTF-8");
     }
     for (k, v) in opts.env {
@@ -213,5 +243,6 @@ impl Drop for LocalPty {
 }
 
 fn home_dir() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(PathBuf::from)
+    // `HOME` on macOS/Linux, the user profile folder on Windows.
+    std::env::home_dir()
 }

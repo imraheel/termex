@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { KEYCHAIN } from '../platform';
   import type { PromptResponse } from '../ipc';
   import { answerPrompt, ui } from '../ui.svelte';
   import { vault } from '../vault/vault.svelte';
@@ -71,7 +72,7 @@
 {#snippet saveBox(what: string)}
   <label class="save">
     <input type="checkbox" bind:checked={savePassword} />
-    <span>Save {what} in {vault.status.enabled ? 'the vault' : 'Keychain'}</span>
+    <span>Save {what} in {vault.status.enabled ? 'the vault' : KEYCHAIN}</span>
   </label>
 {/snippet}
 
@@ -197,7 +198,7 @@
     font-weight: 600;
   }
   code {
-    font-family: Menlo, monospace;
+    font-family: Menlo, Consolas, monospace;
     font-size: 12px;
     word-break: break-all;
   }

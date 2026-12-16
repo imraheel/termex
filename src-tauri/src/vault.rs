@@ -210,9 +210,12 @@ pub async fn vault_disable(
         v.unlock(&password).map_err(|e| e.to_string())?;
         let entries = v.export().map_err(|e| e.to_string())?;
         for (key, secret) in &entries {
-            s.keychain()
-                .set(key, secret)
-                .map_err(|e| format!("Could not move a password to the Keychain: {e}"))?;
+            s.keychain().set(key, secret).map_err(|e| {
+                format!(
+                    "Could not move a password to the {}: {e}",
+                    termex_secrets::KEYCHAIN_NAME
+                )
+            })?;
         }
         v.destroy().map_err(|e| e.to_string())?;
         s.set_vault(None);

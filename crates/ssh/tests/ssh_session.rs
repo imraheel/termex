@@ -3,6 +3,9 @@
 //! The server accepts user `alice` with password `secret`, the keyboard-interactive code
 //! `4242`, or the test's client key. Its "shell" greets, echoes input, reports window size
 //! changes, exits with status 3 on `exit`, and drops the connection on `drop`.
+//!
+//! Unix only: the test server serves the local disk with Unix paths (and makes symlinks).
+#![cfg(unix)]
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};

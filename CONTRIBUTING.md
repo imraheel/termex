@@ -4,13 +4,13 @@ Thanks for helping improve Termex. Bug reports, feature ideas, documentation fix
 
 ## Report a problem or suggest a change
 
-Search [existing issues](https://github.com/imraheel/termex/issues) before opening a new one. For a bug, include your macOS version, Mac type (Intel or Apple silicon), Termex version, steps to reproduce, what you expected, and what happened. Screenshots or error messages help; remove host names, user names, passwords, keys, and other private data before posting them.
+Search [existing issues](https://github.com/imraheel/termex/issues) before opening a new one. For a bug, include your operating system and version (macOS or Windows), your Mac type (Intel or Apple silicon) if you use a Mac, the Termex version, steps to reproduce, what you expected, and what happened. Screenshots or error messages help; remove host names, user names, passwords, keys, and other private data before posting them.
 
 For a larger feature or behavior change, open an issue first so the approach can be discussed before you spend time implementing it.
 
 ## Set up for development
 
-Install the Xcode command-line tools, [Rust](https://rustup.rs) 1.85 or later, and Node.js 20 or later with Corepack enabled (`corepack enable`), which provides the pnpm version pinned in `package.json`. Then run:
+Install the Xcode command-line tools (on Windows: the Microsoft C++ Build Tools), [Rust](https://rustup.rs) 1.87 or later, and Node.js 20 or later with Corepack enabled (`corepack enable`), which provides the pnpm version pinned in `package.json`. Then run:
 
 ```sh
 git clone https://github.com/imraheel/termex.git
@@ -36,7 +36,7 @@ Useful environment variables while developing:
 | [`crates/session/`](./crates/session/) | Transport-agnostic sessions: output batching, backpressure, registry     |
 | [`crates/pty/`](./crates/pty/)         | Local shell sessions, process directory and name lookup                  |
 | [`crates/ssh/`](./crates/ssh/)         | SSH (russh): targets and `~/.ssh/config`, `known_hosts`, auth, jump hosts, SFTP, import |
-| [`crates/secrets/`](./crates/secrets/) | Saved passwords and passphrases: macOS Keychain and the encrypted vault  |
+| [`crates/secrets/`](./crates/secrets/) | Saved passwords and passphrases: macOS Keychain, Windows Credential Manager, and the encrypted vault |
 | [`crates/config/`](./crates/config/)   | App paths, settings, profiles, and saved layout (atomic writes)          |
 | [`crates/sync/`](./crates/sync/)       | Encrypted sync: item model, three-way merge, gist format, GitHub backend |
 | [`src-tauri/`](./src-tauri/)           | Tauri app: IPC commands, native menu, transfers, updater; little logic   |

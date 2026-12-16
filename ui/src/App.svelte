@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { isMac } from './lib/platform';
+  import WindowControls from './lib/workspace/WindowControls.svelte';
+  import { installShortcutKeys } from './lib/workspace/keys';
   import { shortcuts } from './lib/shortcuts.svelte';
   import { updates } from './lib/updates.svelte';
   import { sync } from './lib/sync/sync.svelte';
@@ -67,6 +70,7 @@
     })();
 
     const unlistenMenu = listen<string>('menu', (e) => runCommand(e.payload));
+    const stopShortcutKeys = installShortcutKeys();
     const unlistenClose = getCurrentWindow().onCloseRequested((e) => {
       // Closing the window quits (single-window app), after confirming if programs are running.
       e.preventDefault();
@@ -78,6 +82,7 @@
       clearInterval(markTimer);
       clearInterval(poll);
       void unlistenMenu.then((f) => f());
+      stopShortcutKeys();
       void unlistenClose.then((f) => f());
     };
   });
@@ -114,6 +119,10 @@
 <main class:vertical={settings.current.behavior.tab_position === 'left'}>
   <TabBar />
   <div class="column">
+    {#if !isMac && settings.current.behavior.tab_position === 'left'}
+      <!-- Windows, vertical tabs: a title strip for dragging and the window buttons. -->
+      <div class="titlebar" data-tauri-drag-region><WindowControls /></div>
+    {/if}
     <div class="body">
       <section class="workspace">
         {#each workspace.tabs as tab (tab.id)}
@@ -156,6 +165,14 @@
   }
   main.vertical {
     flex-direction: row;
+  }
+  .titlebar {
+    display: flex;
+    justify-content: flex-end;
+    flex: none;
+    height: 32px;
+    background: var(--bg-chrome);
+    border-bottom: 1px solid var(--border);
   }
   .column {
     display: flex;

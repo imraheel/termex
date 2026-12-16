@@ -1,11 +1,15 @@
 // The commands that have keyboard shortcuts, and the shortcut each has now (defaults from the
-// backend's command table, changed by `settings.shortcuts`).
+// backend's command table, changed by `settings.shortcuts` on macOS, `shortcuts_windows` else).
+
 import { displayAccelerator } from './accelerator';
 import * as ipc from './ipc';
+import { SHORTCUTS_KEY } from './platform';
 import { settings } from './settings.svelte';
 
 class Shortcuts {
   commands = $state<ipc.ShortcutCommand[]>([]);
+  /** A shortcut is being recorded in the settings: key presses go there, not to commands. */
+  recording = $state(false);
 
   async load() {
     this.commands = await ipc.shortcutsList();
@@ -13,12 +17,12 @@ class Shortcuts {
 
   /** The accelerator `id` has now, or null for none. */
   current(id: string): string | null {
-    const override = settings.current.shortcuts?.[id];
+    const override = settings.current[SHORTCUTS_KEY]?.[id];
     if (override !== undefined) return override || null;
     return this.commands.find((c) => c.id === id)?.default ?? null;
   }
 
-  /** `⇧⌘O` style, or '' for none. */
+  /** `⇧⌘O` (macOS) or `Ctrl+Shift+O` style, or '' for none. */
   label(id: string): string {
     return displayAccelerator(this.current(id));
   }
@@ -27,14 +31,14 @@ class Shortcuts {
   set(id: string, accelerator: string | null) {
     const def = this.commands.find((c) => c.id === id)?.default ?? null;
     settings.update((s) => {
-      s.shortcuts ??= {};
-      if (accelerator === def) delete s.shortcuts[id];
-      else s.shortcuts[id] = accelerator ?? '';
+      const map = (s[SHORTCUTS_KEY] ??= {});
+      if (accelerator === def) delete map[id];
+      else map[id] = accelerator ?? '';
     });
   }
 
   resetAll() {
-    settings.update((s) => (s.shortcuts = {}));
+    settings.update((s) => (s[SHORTCUTS_KEY] = {}));
   }
 }
 

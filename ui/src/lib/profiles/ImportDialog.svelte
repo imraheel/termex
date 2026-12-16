@@ -267,7 +267,7 @@
     font-size: 12px;
   }
   code {
-    font-family: Menlo, monospace;
+    font-family: Menlo, Consolas, monospace;
     font-size: 12px;
   }
   .toolbar {
@@ -327,7 +327,7 @@
     white-space: nowrap;
   }
   .addr {
-    font-family: Menlo, monospace;
+    font-family: Menlo, Consolas, monospace;
   }
   .note {
     font-size: 12px;

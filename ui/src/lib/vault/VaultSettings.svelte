@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isMac, KEYCHAIN, THIS_DEVICE } from '../platform';
   import KeyRound from '@lucide/svelte/icons/key-round';
   import LockKeyhole from '@lucide/svelte/icons/lock-keyhole';
   import * as ipc from '../ipc';
@@ -119,7 +120,7 @@
 <h2>Vault</h2>
 <p class="intro">
   An encrypted file for your saved SSH passwords and key passphrases, protected by a master password
-  (Argon2id + XChaCha20-Poly1305). Without the vault, they're kept in the macOS Keychain.
+  (Argon2id + XChaCha20-Poly1305). Without the vault, they're kept in the {isMac ? 'macOS Keychain' : KEYCHAIN}.
 </p>
 
 {#if error}<div class="error" role="alert"><span>{error}</span><button class="x" aria-label="Dismiss" onclick={() => (error = null)}>✕</button></div>{/if}
@@ -129,7 +130,7 @@
     <KeyRound size={40} strokeWidth={1.4} aria-hidden="true" />
     <h3>The vault is not set up</h3>
     <p>
-      Saved passwords are currently in the macOS Keychain. Set a master password to keep them in the vault
+      Saved passwords are currently in the {isMac ? 'macOS Keychain' : KEYCHAIN}. Set a master password to keep them in the vault
       instead; ones already saved for your profiles are moved into it.
     </p>
     {#if form !== 'create'}
@@ -143,7 +144,7 @@
       {#if newPasswordProblem}<p class="problem">{newPasswordProblem}</p>{/if}
       <label class="check">
         <input type="checkbox" bind:checked={rememberNew} />
-        <span>Unlock automatically on this Mac (keeps the master password in the Keychain)</span>
+        <span>Unlock automatically on {THIS_DEVICE} (keeps the master password in the {KEYCHAIN})</span>
       </label>
       <p class="warn">There is no way to recover the saved passwords if you forget the master password.</p>
       <div class="actions">
@@ -198,7 +199,7 @@
   </div>
   <label class="line">
     <div class="label">
-      <span>Unlock automatically on this Mac</span><small>Keeps the master password in the Keychain, so you're never asked.</small>
+      <span>Unlock automatically on {THIS_DEVICE}</span><small>Keeps the master password in the {KEYCHAIN}, so you're never asked.</small>
     </div>
     <input type="checkbox" checked={status.remembered} onchange={onRememberToggle} />
   </label>
@@ -229,7 +230,7 @@
   {/if}
   <div class="line">
     <div class="label">
-      <span>Turn off the vault</span><small>Moves the stored secrets back to the Keychain and deletes the vault file.</small>
+      <span>Turn off the vault</span><small>Moves the stored secrets back to the {KEYCHAIN} and deletes the vault file.</small>
     </div>
     <button class="btn danger" onclick={() => openForm('disable')}>Turn Off…</button>
   </div>
@@ -376,7 +377,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: Menlo, monospace;
+    font-family: Menlo, Consolas, monospace;
     font-size: 12px;
   }
   .secret {

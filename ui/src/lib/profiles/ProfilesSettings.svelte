@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isMac, KEYCHAIN } from '../platform';
   import { shortcuts } from '../shortcuts.svelte';
   import Ellipsis from '@lucide/svelte/icons/ellipsis';
   import Folder from '@lucide/svelte/icons/folder';
@@ -120,7 +121,7 @@
 
 <h2>Profiles &amp; Connections</h2>
 <p class="intro">
-  Saved SSH connections. Passwords you choose to save go to the macOS Keychain (or the vault, if you set
+  Saved SSH connections. Passwords you choose to save go to the {isMac ? 'macOS Keychain' : KEYCHAIN} (or the vault, if you set
   one up), never into the profiles file.
 </p>
 

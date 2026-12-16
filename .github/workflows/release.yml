@@ -64,14 +64,26 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - target: aarch64-apple-darwin
+          # Apple Silicon runner; the Intel build is cross-compiled on it.
+          - os: macos-latest
+            target: aarch64-apple-darwin
             arch: aarch64
             platform: darwin-aarch64
-          - target: x86_64-apple-darwin
+            bundles: app,dmg
+          - os: macos-latest
+            target: x86_64-apple-darwin
             arch: x64
             platform: darwin-x86_64
-    # Apple Silicon runner; the Intel build is cross-compiled on it.
-    runs-on: macos-latest
+            bundles: app,dmg
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            arch: x64
+            platform: windows-x86_64
+            bundles: nsis
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v6
@@ -90,7 +102,7 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          # No Developer ID yet: ad-hoc signed, not notarized.
+          # No Developer ID yet: ad-hoc signed, not notarized (ignored on Windows).
           APPLE_SIGNING_IDENTITY: '-'
         run: |
           if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
@@ -98,30 +110,40 @@ jobs:
             exit 1
           fi
           endpoint="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/latest.json"
-          pnpm tauri build --target ${{ matrix.target }} --bundles app,dmg \
+          pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} \
             --config "{\"plugins\":{\"updater\":{\"endpoints\":[\"$endpoint\"]}}}"
       - name: Collect files
         run: |
           version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
           bundle="target/${{ matrix.target }}/release/bundle"
-          out="out"
-          mkdir -p "$out"
-          dmg="$(ls "$bundle"/dmg/*.dmg | head -1)"
-          tarball="$bundle/macos/Termex.app.tar.gz"
-          [ -f "$tarball" ] && [ -f "$tarball.sig" ] || { echo "::error::update archive missing"; exit 1; }
           name="Termex_${version}_${{ matrix.arch }}"
-          cp "$dmg" "$out/$name.dmg"
-          cp "$tarball" "$out/$name.app.tar.gz"
-          cp "$tarball.sig" "$out/$name.app.tar.gz.sig"
-          echo "${{ matrix.platform }}" > "$out/$name.platform"
-          ls -lh "$out"
+          mkdir -p out
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            # The installer is also the update: the updater runs it (with its signature).
+            setup="$(ls "$bundle"/nsis/*-setup.exe | head -1)"
+            [ -f "$setup" ] && [ -f "$setup.sig" ] || { echo "::error::installer or its signature missing"; exit 1; }
+            update="$name-setup.exe"
+            cp "$setup" "out/$update"
+            cp "$setup.sig" "out/$update.sig"
+          else
+            dmg="$(ls "$bundle"/dmg/*.dmg | head -1)"
+            tarball="$bundle/macos/Termex.app.tar.gz"
+            [ -f "$tarball" ] && [ -f "$tarball.sig" ] || { echo "::error::update archive missing"; exit 1; }
+            update="$name.app.tar.gz"
+            cp "$dmg" "out/$name.dmg"
+            cp "$tarball" "out/$update"
+            cp "$tarball.sig" "out/$update.sig"
+          fi
+          # For latest.json: which file updates this platform.
+          echo "$update" > "out/${{ matrix.platform }}.platform"
+          ls -lh out
       - uses: actions/upload-artifact@v7
         with:
-          name: termex-${{ matrix.arch }}
+          name: termex-${{ matrix.platform }}
           path: out/*
           if-no-files-found: error
 
-  # Merge both builds into one draft release with a latest.json for the updater.
+  # Merge the builds into one draft release with a latest.json for the updater.
   release:
     needs: build
     if: startsWith(github.ref, 'refs/tags/')
@@ -158,11 +180,10 @@ jobs:
             const e = process.env;
             const platforms = {};
             for (const f of fs.readdirSync("out").filter((f) => f.endsWith(".platform"))) {
-              const name = f.replace(/\.platform$/, "");
-              const tar = `${name}.app.tar.gz`;
-              platforms[fs.readFileSync(`out/${f}`, "utf8").trim()] = {
-                signature: fs.readFileSync(`out/${tar}.sig`, "utf8").trim(),
-                url: `${e.BASE}/${tar}`,
+              const update = fs.readFileSync(`out/${f}`, "utf8").trim();
+              platforms[f.replace(/\.platform$/, "")] = {
+                signature: fs.readFileSync(`out/${update}.sig`, "utf8").trim(),
+                url: `${e.BASE}/${update}`,
               };
             }
             const notes = fs.readFileSync("notes.md", "utf8").trim();
@@ -171,18 +192,18 @@ jobs:
             console.log(Object.keys(platforms).join(", "));
           '
           rm out/*.platform
-          (cd out && sha256sum *.dmg *.app.tar.gz > SHA256SUMS)
+          (cd out && shopt -s nullglob && sha256sum *.dmg *.app.tar.gz *.exe > SHA256SUMS)
           ls -lh out
       - name: Release body (notes and a list of the files)
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          label() {
+          shopt -s nullglob
+          mac() {
             case "$1" in
-              aarch64) echo "Apple Silicon Macs" ;;
-              x64) echo "Intel Macs" ;;
-              *) echo "$1" ;;
+              *_aarch64*) echo "Apple Silicon Macs" ;;
+              *) echo "Intel Macs" ;;
             esac
           }
+          row() { echo "| \`$1\` | $2 |"; }
           {
             cat notes.md
             echo
@@ -190,18 +211,14 @@ jobs:
             echo
             echo "| File | What it is |"
             echo "|---|---|"
-            for arch in aarch64 x64; do
-              if [ -f "out/Termex_${version}_${arch}.dmg" ]; then
-                echo "| \`Termex_${version}_${arch}.dmg\` | Installer for $(label $arch): download this one |"
-              fi
+            for f in out/*.dmg; do row "${f#out/}" "Installer for $(mac "$f"): download this one"; done
+            for f in out/*-setup.exe; do row "${f#out/}" "Installer for Windows (64-bit): download this one"; done
+            for f in out/*.app.tar.gz; do
+              echo "| \`${f#out/}\` + \`.sig\` | Update package for $(mac "$f") (used by the app's updater) |"
             done
-            for arch in aarch64 x64; do
-              if [ -f "out/Termex_${version}_${arch}.app.tar.gz" ]; then
-                echo "| \`Termex_${version}_${arch}.app.tar.gz\` + \`.sig\` | Update package for $(label $arch) (used by the app's updater) |"
-              fi
-            done
-            echo "| \`latest.json\` | Update information (used by the app's updater) |"
-            echo "| \`SHA256SUMS\` | Checksums to verify the downloads: \`shasum -a 256 -c SHA256SUMS\` |"
+            for f in out/*-setup.exe.sig; do row "${f#out/}" "Signature of the Windows installer (used by the app's updater)"; done
+            row "latest.json" "Update information (used by the app's updater)"
+            row "SHA256SUMS" "Checksums to verify the downloads: \`shasum -a 256 -c SHA256SUMS\`"
           } > body.md
           cat body.md
       - name: Draft release

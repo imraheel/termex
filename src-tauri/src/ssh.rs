@@ -73,9 +73,7 @@ impl Connections {
 pub struct JumpPool(ConnectionPool);
 
 pub fn home() -> PathBuf {
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/"))
+    std::env::home_dir().unwrap_or_else(|| PathBuf::from("/"))
 }
 
 /// Saved passwords and passphrases: the macOS Keychain, or the vault once it's set up.

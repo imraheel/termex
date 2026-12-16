@@ -1,5 +1,7 @@
-// Keyboard shortcuts as menu accelerators (`CmdOrCtrl+Shift+O`): from key presses, and shown
-// the macOS way (⇧⌘O). Pure functions, unit-tested.
+// Keyboard shortcuts as menu accelerators (`CmdOrCtrl+Shift+O`): from key presses, matched
+// against key presses (Windows has no menu bar to do it), and shown the platform's way (⇧⌘O on
+// macOS, Ctrl+Shift+O elsewhere). Pure functions, unit-tested; `mac` picks the platform.
+import { isMac } from './platform';
 
 const CODE_KEYS: Record<string, string> = {
   Enter: 'Enter',
@@ -46,7 +48,9 @@ export type Recorded =
   | { kind: 'invalid'; reason: string };
 
 /** Interpret a key press while recording a shortcut. */
-export function recordKey(e: Pick<KeyboardEvent, 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>): Recorded {
+type Keys = Pick<KeyboardEvent, 'code' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>;
+
+export function recordKey(e: Keys, mac = isMac): Recorded {
   const mods = e.metaKey || e.ctrlKey || e.altKey;
   if (!mods && !e.shiftKey && e.code === 'Escape') return { kind: 'cancel' };
   if (!mods && !e.shiftKey && (e.code === 'Backspace' || e.code === 'Delete')) return { kind: 'clear' };
@@ -54,9 +58,12 @@ export function recordKey(e: Pick<KeyboardEvent, 'code' | 'metaKey' | 'ctrlKey' 
   const key = keyOf(e.code);
   if (!key) return { kind: 'invalid', reason: 'That key can’t be used in a shortcut.' };
   const fn = /^F\d+$/.test(key);
-  if (!mods && !fn) return { kind: 'invalid', reason: 'Include ⌘, ⌃ or ⌥ (typing needs plain keys).' };
+  if (!mods && !fn) {
+    return { kind: 'invalid', reason: mac ? 'Include ⌘, ⌃ or ⌥ (typing needs plain keys).' : 'Include Ctrl or Alt (typing needs plain keys).' };
+  }
   const parts: string[] = [];
-  if (e.metaKey) parts.push('CmdOrCtrl');
+  // ⌘ on macOS; the Windows key elsewhere (Ctrl is spelled Ctrl there).
+  if (e.metaKey) parts.push(mac ? 'CmdOrCtrl' : 'Super');
   if (e.ctrlKey) parts.push('Ctrl');
   if (e.altKey) parts.push('Alt');
   if (e.shiftKey) parts.push('Shift');
@@ -80,23 +87,70 @@ const GLYPHS: Record<string, string> = {
   PageDown: '⇟',
 };
 
-/** `CmdOrCtrl+Shift+O` → `⇧⌘O` (modifiers in the order macOS menus use: ⌃⌥⇧⌘). */
-export function displayAccelerator(accel: string | null | undefined): string {
-  if (!accel) return '';
+interface Parsed {
+  cmd: boolean;
+  ctrl: boolean;
+  alt: boolean;
+  shift: boolean;
+  /** As in accelerators: `O`, `1`, `=`, `Left`, `Enter`, `F5`… */
+  key: string;
+}
+
+/** Split an accelerator into modifiers and key. `CmdOrCtrl` is ⌘ on macOS and Ctrl elsewhere. */
+function parse(accel: string, mac: boolean): Parsed {
   const parts = accel.split('+');
   // `CmdOrCtrl+=`… and `CmdOrCtrl++` style: the key is the last part (may itself be '+').
-  const key = accel.endsWith('++') ? '+' : parts[parts.length - 1];
-  const mods = new Set(parts.slice(0, accel.endsWith('++') ? -2 : -1).map((m) => m.toLowerCase()));
+  const plusKey = accel.endsWith('++');
+  const key = plusKey ? '+' : parts[parts.length - 1];
+  const mods = new Set(parts.slice(0, plusKey ? -2 : -1).map((m) => m.toLowerCase()));
+  const either = mods.has('cmdorctrl') || mods.has('commandorcontrol');
+  const meta = mods.has('cmd') || mods.has('command') || mods.has('super') || mods.has('meta');
+  const ctrl = mods.has('ctrl') || mods.has('control');
+  return {
+    cmd: meta || (either && mac),
+    ctrl: ctrl || (either && !mac),
+    alt: mods.has('alt') || mods.has('option'),
+    shift: mods.has('shift'),
+    key,
+  };
+}
+
+const WORDS: Record<string, string> = { Left: '←', Right: '→', Up: '↑', Down: '↓' };
+
+/** `CmdOrCtrl+Shift+O` → `⇧⌘O` on macOS (modifiers in macOS menu order: ⌃⌥⇧⌘), and
+ *  `Ctrl+Shift+O` elsewhere. */
+export function displayAccelerator(accel: string | null | undefined, mac = isMac): string {
+  if (!accel) return '';
+  const p = parse(accel, mac);
+  if (!mac) {
+    const mods = [p.ctrl && 'Ctrl', p.alt && 'Alt', p.shift && 'Shift', p.cmd && 'Win'].filter(Boolean);
+    const key = WORDS[p.key] ?? (p.key.length === 1 ? p.key.toUpperCase() : p.key);
+    return [...mods, key].join('+');
+  }
   let out = '';
-  if (mods.has('ctrl') || mods.has('control')) out += '⌃';
-  if (mods.has('alt') || mods.has('option')) out += '⌥';
-  if (mods.has('shift')) out += '⇧';
-  if (mods.has('cmdorctrl') || mods.has('commandorcontrol') || mods.has('cmd') || mods.has('command') || mods.has('super'))
-    out += '⌘';
-  return out + (GLYPHS[key] ?? key.toUpperCase());
+  if (p.ctrl) out += '⌃';
+  if (p.alt) out += '⌥';
+  if (p.shift) out += '⇧';
+  if (p.cmd) out += '⌘';
+  return out + (GLYPHS[p.key] ?? p.key.toUpperCase());
 }
 
 /** Same shortcut, however it's spelled (`cmdorctrl+shift+o` = `CmdOrCtrl+Shift+O`). */
-export function sameAccelerator(a: string | null | undefined, b: string | null | undefined): boolean {
-  return !!a && !!b && displayAccelerator(a) === displayAccelerator(b);
+export function sameAccelerator(a: string | null | undefined, b: string | null | undefined, mac = isMac): boolean {
+  return !!a && !!b && displayAccelerator(a, mac) === displayAccelerator(b, mac);
+}
+
+/** Whether a key press is this shortcut (exactly these modifiers). */
+export function matchesAccelerator(accel: string | null | undefined, e: Keys, mac = isMac): boolean {
+  if (!accel) return false;
+  const key = keyOf(e.code);
+  if (!key) return false;
+  const p = parse(accel, mac);
+  return (
+    p.key.toUpperCase() === key.toUpperCase() &&
+    p.cmd === e.metaKey &&
+    p.ctrl === e.ctrlKey &&
+    p.alt === e.altKey &&
+    p.shift === e.shiftKey
+  );
 }

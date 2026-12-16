@@ -6,6 +6,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Added
+
+- Windows support (preview): a `-setup.exe` installer with automatic updates, the app's own window buttons, PowerShell as the local shell, saved passwords in Windows Credential Manager, the Windows OpenSSH agent or Pageant for SSH keys, Ctrl+Shift shortcuts (like Windows Terminal) so Ctrl+C, Ctrl+D and other keys reach the shell, and Ctrl+Shift+C/V (or Ctrl+C with a selection, Ctrl+V, Shift+Insert) to copy and paste
+- Keyboard shortcuts are kept per platform, so syncing between a Mac and a PC keeps each one's own shortcuts
+
+### Fixed
+
+- In the SFTP panel, ⌘↑ now goes to the parent folder
+
 ## [0.2.1] - 2026-12-17
 
 ### Added

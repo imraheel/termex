@@ -18,6 +18,7 @@
   import { AckBatcher } from './flow';
   import { registry } from './registry';
   import { shortcuts } from '../shortcuts.svelte';
+  import { isMac } from '../platform';
 
   interface Props {
     paneId: string;
@@ -236,6 +237,32 @@
         });
     }
 
+    // Windows/Linux copy and paste (macOS uses ⌘C/⌘V from the Edit menu): Ctrl+Shift+C/V
+    // and Shift+Insert like other terminals; Ctrl+C copies when text is selected (else it
+    // interrupts, as usual); Ctrl+V pastes, like Windows Terminal.
+    if (!isMac) {
+      xterm.attachCustomKeyEventHandler((e) => {
+        if (e.type !== 'keydown' || e.altKey || e.metaKey) return true;
+        const k = e.key.toLowerCase();
+        const copy = e.ctrlKey && k === 'c' && (e.shiftKey || xterm.hasSelection());
+        const paste = (e.ctrlKey && k === 'v') || (e.shiftKey && !e.ctrlKey && e.key === 'Insert');
+        if (!copy && !paste) return true;
+        // Keep the browser from also pasting into xterm's text field.
+        e.preventDefault();
+        if (copy) {
+          if (xterm.hasSelection()) {
+            void writeText(xterm.getSelection());
+            if (!e.shiftKey) xterm.clearSelection();
+          }
+        } else {
+          void readText()
+            .catch(() => '')
+            .then((text) => text && xterm.paste(text));
+        }
+        return false;
+      });
+    }
+
     xterm.onData((d) => send(d));
     xterm.onBinary((d) => send(d, true));
     xterm.onTitleChange((title) => onTitle(title));
@@ -334,7 +361,8 @@
 
   function fontStack(family: string): string {
     const quoted = /[\s,]/.test(family) && !family.includes(',') ? `"${family}"` : family;
-    return `${quoted}, Menlo, Monaco, monospace`;
+    // Fallbacks for both platforms: the font setting is synced between Macs and PCs.
+    return `${quoted}, Menlo, Monaco, Consolas, "Cascadia Mono", monospace`;
   }
 
   // Live-apply settings.
@@ -377,8 +405,9 @@
     e.preventDefault();
     onFocus();
     // A real right click pastes when that's turned on; ⌃-click (also a context menu on
-    // macOS) keeps opening the menu, so it stays reachable.
-    if (settings.current.terminal.paste_on_right_click && e.button === 2 && !e.ctrlKey) {
+    // macOS), or Shift+right-click elsewhere, keeps opening the menu, so it stays reachable.
+    const wantsMenu = isMac ? e.ctrlKey : e.shiftKey;
+    if (settings.current.terminal.paste_on_right_click && e.button === 2 && !wantsMenu) {
       void registry.get(paneId)?.paste();
     } else {
       onContextMenu(e);

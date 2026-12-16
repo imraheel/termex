@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { FILE_MANAGER } from '../platform';
   import Search from '@lucide/svelte/icons/search';
   import X from '@lucide/svelte/icons/x';
   import * as ipc from '../ipc';
@@ -66,7 +67,7 @@
             <X size={13} strokeWidth={2} aria-hidden="true" />
           </button>
         {:else if t.state === 'done' && t.direction === 'download'}
-          <button class="act" title="Show in Finder" onclick={() => void ipc.revealPath(t.dest)}>
+          <button class="act" title="Show in {FILE_MANAGER}" onclick={() => void ipc.revealPath(t.dest)}>
             <Search size={13} strokeWidth={2} aria-hidden="true" />
           </button>
         {/if}

@@ -161,3 +161,23 @@ body,
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+
+/* Windows: thin scrollbars that follow the theme (macOS keeps its overlay scrollbars). */
+:root.platform-windows ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+:root.platform-windows ::-webkit-scrollbar-track,
+:root.platform-windows ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+:root.platform-windows ::-webkit-scrollbar-thumb {
+  background: rgba(var(--border-rgb), 0.9);
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background-clip: padding-box;
+}
+:root.platform-windows ::-webkit-scrollbar-thumb:hover {
+  background: var(--fg-muted);
+  background-clip: padding-box;
+}

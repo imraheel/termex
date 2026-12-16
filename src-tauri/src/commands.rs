@@ -93,11 +93,15 @@ pub struct PaneInfo {
 }
 
 fn tilde(path: &str) -> String {
-    match std::env::var("HOME") {
-        Ok(home) if !home.is_empty() && path == home => "~".into(),
-        Ok(home) if !home.is_empty() && path.starts_with(&format!("{home}/")) => {
-            format!("~{}", &path[home.len()..])
-        }
+    let Some(home) = std::env::home_dir().and_then(|h| h.to_str().map(str::to_owned)) else {
+        return path.to_owned();
+    };
+    if home.is_empty() {
+        return path.to_owned();
+    }
+    match path.strip_prefix(&home) {
+        Some("") => "~".into(),
+        Some(rest) if rest.starts_with(std::path::MAIN_SEPARATOR) => format!("~{rest}"),
         _ => path.to_owned(),
     }
 }
@@ -181,7 +185,7 @@ mod tests {
 
     #[test]
     fn tilde_abbreviates_home_only_on_component_boundary() {
-        let home = std::env::var("HOME").unwrap();
+        let home = std::env::home_dir().unwrap().to_str().unwrap().to_owned();
         assert_eq!(tilde(&home), "~");
         assert_eq!(tilde(&format!("{home}/code")), "~/code");
         assert_eq!(tilde(&format!("{home}x/code")), format!("{home}x/code"));

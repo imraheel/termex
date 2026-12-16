@@ -4,9 +4,7 @@ fn main() {
     let path = std::env::args()
         .nth(1)
         .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| {
-            std::path::PathBuf::from(std::env::var("HOME").unwrap()).join(".ssh/config")
-        });
+        .unwrap_or_else(|| std::env::home_dir().unwrap().join(".ssh/config"));
     match termex_ssh::scan_config(&path) {
         Ok(scan) => {
             let with_jump = scan.hosts.iter().filter(|h| !h.jump.is_empty()).count();
