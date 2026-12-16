@@ -1,0 +1,189 @@
+name: Release
+
+# Push a version tag to build and publish a draft release:
+#   v0.3.0          → a normal release (becomes "Latest" once you publish the draft)
+#   v0.3.0-beta.1   → a pre-release (also -alpha.N, -rc.N, any tag with a "-")
+# Run it by hand (Actions → Release → Run workflow) to build without releasing: the files
+# are attached to the run as artifacts.
+#
+# Needs the repository secret TAURI_SIGNING_PRIVATE_KEY (contents of the updater key) and,
+# only if that key has a password, TAURI_SIGNING_PRIVATE_KEY_PASSWORD.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Packaging only starts if the code is formatted, lints clean and passes the tests.
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match the app version $version (src-tauri/tauri.conf.json)"
+            exit 1
+          fi
+      # Uses the pnpm version from package.json's "packageManager" field.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test
+      # The app embeds the built UI, so it must exist before Rust compiles.
+      - run: pnpm build:ui
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+
+  build:
+    needs: check
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            arch: aarch64
+            platform: darwin-aarch64
+          - target: x86_64-apple-darwin
+            arch: x64
+            platform: darwin-x86_64
+    # Apple Silicon runner; the Intel build is cross-compiled on it.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - run: pnpm install --frozen-lockfile
+      - name: Build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # No Developer ID yet: ad-hoc signed, not notarized.
+          APPLE_SIGNING_IDENTITY: '-'
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::The TAURI_SIGNING_PRIVATE_KEY secret is missing (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+          endpoint="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/latest.json"
+          pnpm tauri build --target ${{ matrix.target }} --bundles app,dmg \
+            --config "{\"plugins\":{\"updater\":{\"endpoints\":[\"$endpoint\"]}}}"
+      - name: Collect files
+        run: |
+          version="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          bundle="target/${{ matrix.target }}/release/bundle"
+          out="out"
+          mkdir -p "$out"
+          dmg="$(ls "$bundle"/dmg/*.dmg | head -1)"
+          tarball="$bundle/macos/Termex.app.tar.gz"
+          [ -f "$tarball" ] && [ -f "$tarball.sig" ] || { echo "::error::update archive missing"; exit 1; }
+          name="Termex_${version}_${{ matrix.arch }}"
+          cp "$dmg" "$out/$name.dmg"
+          cp "$tarball" "$out/$name.app.tar.gz"
+          cp "$tarball.sig" "$out/$name.app.tar.gz.sig"
+          echo "${{ matrix.platform }}" > "$out/$name.platform"
+          ls -lh "$out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: termex-${{ matrix.arch }}
+          path: out/*
+          if-no-files-found: error
+
+  # Merge both builds into one draft release with a latest.json for the updater.
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          # The "## [x.y.z]" section, up to the next "## [" heading (without link lines).
+          section() {
+            awk -v v="$1" '
+              index($0, "## [" v "]") == 1 { on = 1; next }
+              on && /^## \[/ { exit }
+              on && !/^\[[^]]*\]: / { print }
+            ' CHANGELOG.md | sed '/./,$!d'
+          }
+          # A pre-release (0.3.0-beta.1) uses the 0.3.0 section, else what's Unreleased.
+          section "$version" > notes.md
+          [ -s notes.md ] || section "${version%%-*}" > notes.md
+          [ -s notes.md ] || section "Unreleased" > notes.md
+          [ -s notes.md ] || echo "Termex $version" > notes.md
+          cat notes.md
+      - name: latest.json and checksums
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          VERSION="$version" BASE="$base" node -e '
+            const fs = require("fs");
+            const e = process.env;
+            const platforms = {};
+            for (const f of fs.readdirSync("out").filter((f) => f.endsWith(".platform"))) {
+              const name = f.replace(/\.platform$/, "");
+              const tar = `${name}.app.tar.gz`;
+              platforms[fs.readFileSync(`out/${f}`, "utf8").trim()] = {
+                signature: fs.readFileSync(`out/${tar}.sig`, "utf8").trim(),
+                url: `${e.BASE}/${tar}`,
+              };
+            }
+            const notes = fs.readFileSync("notes.md", "utf8").trim();
+            const manifest = { version: e.VERSION, notes, pub_date: new Date().toISOString(), platforms };
+            fs.writeFileSync("out/latest.json", JSON.stringify(manifest, null, 2) + "\n");
+            console.log(Object.keys(platforms).join(", "));
+          '
+          rm out/*.platform
+          (cd out && sha256sum *.dmg *.app.tar.gz > SHA256SUMS)
+          ls -lh out
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          prerelease=()
+          case "$version" in *-*) prerelease=(--prerelease) ;; esac
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # Re-run: replace the files of the existing release.
+            gh release upload "$GITHUB_REF_NAME" out/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" out/* --draft "${prerelease[@]}" \
+              --title "Termex $version" --notes-file notes.md --verify-tag
+          fi
