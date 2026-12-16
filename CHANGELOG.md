@@ -6,10 +6,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
 ### Added
 
 - Vertical tabs — Settings → Window & Tabs → Tab bar → Left puts the tabs in a resizable list on the left
 - Tab groups — tabs opened from profiles in the same profile group are kept together in a collapsible, color-coded group (a Chrome-style chip in the top bar, a header in the vertical bar), with a menu to collapse, open another profile of the group, or close the group
+
+### Fixed
+
+- The close button is centered in tabs
 
 ## [0.1.0] - 2026-12-15
 
@@ -17,5 +23,6 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 - Initial release — local terminal with tabs, split panes, and layout restore; SSH with agent, key, password, and keyboard-interactive login, `known_hosts` checks, reconnect, and jump hosts (multi-hop, shared bastion logins); saved connections with groups, favorites, search, command palette, and import from `~/.ssh/config`; saved passwords in the macOS Keychain or an encrypted vault with auto-lock; SFTP browser with pipelined uploads and downloads, transfer queue, cancel, and Finder drag and drop; end-to-end encrypted sync of profiles, settings, color schemes and (optionally) saved passwords through a secret GitHub gist; configurable keyboard shortcuts; copy on select and paste on right click; 13 color schemes plus iTerm2 and Windows Terminal scheme import; automatic update checks
 
-[Unreleased]: https://github.com/imraheel/termex/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/imraheel/termex/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/imraheel/termex/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/imraheel/termex/releases/tag/v0.1.0

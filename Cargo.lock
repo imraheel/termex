@@ -5194,7 +5194,7 @@ dependencies = [
 
 [[package]]
 name = "termex"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "futures",
  "muda",
@@ -5225,7 +5225,7 @@ dependencies = [
 
 [[package]]
 name = "termex-config"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "directories",
  "serde",
@@ -5239,7 +5239,7 @@ dependencies = [
 
 [[package]]
 name = "termex-pty"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytes",
  "libc",
@@ -5252,7 +5252,7 @@ dependencies = [
 
 [[package]]
 name = "termex-secrets"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "argon2",
  "chacha20poly1305",
@@ -5268,7 +5268,7 @@ dependencies = [
 
 [[package]]
 name = "termex-session"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytes",
  "parking_lot",
@@ -5281,7 +5281,7 @@ dependencies = [
 
 [[package]]
 name = "termex-ssh"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bytes",
  "futures",
@@ -5300,7 +5300,7 @@ dependencies = [
 
 [[package]]
 name = "termex-sync"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "hmac",
