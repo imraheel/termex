@@ -4,7 +4,7 @@ Thanks for helping improve Termex. Bug reports, feature ideas, documentation fix
 
 ## Report a problem or suggest a change
 
-Search [existing issues](https://github.com/imraheel/termex/issues) before opening a new one. For a bug, include your operating system and version (macOS or Windows), your Mac type (Intel or Apple silicon) if you use a Mac, the Termex version, steps to reproduce, what you expected, and what happened. Screenshots or error messages help; remove host names, user names, passwords, keys, and other private data before posting them.
+Search [existing issues](https://github.com/imraheel/termex/issues) before opening a new one. To report a security problem, don't open an issue: follow [SECURITY.md](./SECURITY.md) instead. For a bug, include your operating system and version (macOS or Windows), your Mac type (Intel or Apple silicon) if you use a Mac, the Termex version, steps to reproduce, what you expected, and what happened. Screenshots or error messages help; remove host names, user names, passwords, keys, and other private data before posting them.
 
 For a larger feature or behavior change, open an issue first so the approach can be discussed before you spend time implementing it.
 
