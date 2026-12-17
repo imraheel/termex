@@ -163,9 +163,6 @@ export function runCommand(id: string) {
       return setFontSize(DEFAULT_FONT_SIZE);
     case 'zoom-pane':
       return workspace.toggleZoom();
-    case 'toggle-hud':
-      ui.hud = !ui.hud;
-      settings.update((s) => (s.dev.show_hud = ui.hud));
       return;
     case 'next-tab':
       return workspace.cycleTab(1);

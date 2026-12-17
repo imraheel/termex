@@ -126,9 +126,7 @@ fn main() {
             config::settings_save,
             config::state_load,
             config::state_save,
-            dev::dev_bench_config,
             dev::dev_mark,
-            dev::dev_bench_report,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Termex");

@@ -1,4 +1,4 @@
-// Window-level UI state: open dialogs, the settings section, HUD, confirm dialog, SSH prompts.
+// Window-level UI state: open dialogs, the settings section, confirm dialog, SSH prompts.
 import { sshPromptReply, type Profile, type PromptRequest, type PromptResponse } from './ipc';
 
 export type SettingsSection = 'profiles' | 'vault' | 'sync' | 'appearance' | 'terminal' | 'shell' | 'behavior' | 'shortcuts' | 'about';
@@ -28,7 +28,6 @@ export const ui = $state({
   paletteOpen: false,
   /** Profile being edited (a copy); `isNew` for unsaved profiles. */
   editor: null as { profile: Profile; isNew: boolean } | null,
-  hud: false,
   confirm: null as ConfirmRequest | null,
   /** Shown one at a time, oldest first. */
   prompts: [] as PendingPrompt[],

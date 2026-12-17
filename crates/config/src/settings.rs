@@ -25,7 +25,6 @@ pub struct Settings {
     /// The same on Windows (and Linux). Kept apart because the keys differ (⌘ vs Ctrl+Shift);
     /// every device keeps both, so sync carries each platform's shortcuts unchanged.
     pub shortcuts_windows: BTreeMap<String, String>,
-    pub dev: DevSettings,
 }
 
 impl Settings {
@@ -50,7 +49,6 @@ impl Default for Settings {
             updates: UpdateSettings::default(),
             shortcuts: BTreeMap::new(),
             shortcuts_windows: BTreeMap::new(),
-            dev: DevSettings::default(),
         }
     }
 }
@@ -186,12 +184,6 @@ impl Default for VaultSettings {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct DevSettings {
-    pub show_hud: bool,
-}
-
 pub struct LoadedSettings {
     pub settings: Settings,
     /// Set when the file existed but couldn't be used; defaults were loaded instead.
@@ -311,7 +303,8 @@ mod tests {
     #[test]
     fn partial_file_and_unknown_keys() {
         let s: Settings = toml::from_str(
-            "[terminal]\nfont_size = 16\nfuture_option = true\n[something_new]\nx = 1\n",
+            // `[dev]` was removed in 0.3.1; older files still have it.
+            "[terminal]\nfont_size = 16\nfuture_option = true\n[something_new]\nx = 1\n[dev]\nshow_hud = true\n",
         )
         .unwrap();
         assert_eq!(s.terminal.font_size, 16.0);

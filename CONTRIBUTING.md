@@ -27,7 +27,6 @@ Useful environment variables while developing:
 | ------------------------- | ------------------------------------------------------------------------- |
 | `TERMEX_CONFIG_DIR=…`   | Use another folder for settings, profiles, and the vault (keeps yours safe) |
 | `TERMEX_LOG=debug`      | More logging (`tracing` env-filter syntax)                                |
-| `TERMEX_AUTOBENCH=exit` | Run the 100 MB output benchmark at startup, print the result, and quit    |
 
 ## Project layout
 

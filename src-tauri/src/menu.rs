@@ -294,13 +294,6 @@ pub const COMMANDS: &[Command] = &[
         Some("Ctrl+,"),
     ),
     cmd("check-updates", "Check for Updates…", "App", None, None),
-    cmd(
-        "toggle-hud",
-        "Developer HUD",
-        "App",
-        Some("CmdOrCtrl+Alt+H"),
-        Some("Ctrl+Shift+Alt+H"),
-    ),
     cmd("quit", "Quit Termex", "App", Some("CmdOrCtrl+Q"), None),
 ];
 
@@ -401,8 +394,6 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, bare: bool) -> tauri::Result<Menu<R
         .item(&item("font-reset")?)
         .separator()
         .item(&item("zoom-pane")?)
-        .separator()
-        .item(&item("toggle-hud")?)
         .separator()
         .fullscreen()
         .build()?;

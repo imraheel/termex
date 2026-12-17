@@ -8,7 +8,6 @@
   import { onMount } from 'svelte';
   import { listen } from '@tauri-apps/api/event';
   import { getCurrentWindow } from '@tauri-apps/api/window';
-  import DevHud from './lib/DevHud.svelte';
   import * as ipc from './lib/ipc';
   import CommandPalette from './lib/profiles/CommandPalette.svelte';
   import ImportDialog from './lib/profiles/ImportDialog.svelte';
@@ -34,7 +33,6 @@
   const SAVE_DEBOUNCE_MS = 500;
 
   let ready = $state(false);
-  let autorun = $state(false);
 
   onMount(() => {
     sftp.init();
@@ -50,12 +48,8 @@
       await shortcuts.load().catch((e) => console.error('shortcuts failed', e));
       void updates.init().catch((e) => console.error('updates failed', e));
       void sync.init().catch((e) => console.error('sync status failed', e));
-      ui.hud = settings.current.dev.show_hud;
-      autorun = (await ipc.devBenchConfig().catch(() => ({ autorun: false }))).autorun;
-      if (autorun) ui.hud = true;
 
-      // The benchmark always runs in a fresh single tab.
-      const restore = settings.current.behavior.restore_layout && !autorun;
+      const restore = settings.current.behavior.restore_layout;
       const saved = restore ? await ipc.stateLoad().catch(() => null) : null;
       if (!saved || !workspace.restore(saved)) workspace.newTab();
       ready = true;
@@ -93,7 +87,7 @@
   // Save the layout shortly after it changes. The backend fills in each shell's current
   // directory, and saves once more on exit.
   $effect(() => {
-    if (!ready || !settings.current.behavior.restore_layout || autorun) return;
+    if (!ready || !settings.current.behavior.restore_layout) return;
     const state = workspace.toState();
     const timer = setTimeout(() => {
       ipc.stateSave(state).catch((e) => console.error('save state failed', e));
@@ -144,9 +138,6 @@
       </div>
     {/if}
   </div>
-  {#if ui.hud}
-    <DevHud {autorun} />
-  {/if}
 </main>
 
 <ConfirmDialog />

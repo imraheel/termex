@@ -38,7 +38,6 @@ export interface Settings {
   shortcuts: Record<string, string>;
   /** Shortcut changes on Windows (each device keeps both; see `platform.ts`). */
   shortcuts_windows: Record<string, string>;
-  dev: { show_hud: boolean };
 }
 
 export const DEFAULT_FONT_SIZE = 13;
@@ -72,7 +71,6 @@ export function defaultSettings(): Settings {
     updates: { auto_check: true },
     shortcuts: {},
     shortcuts_windows: {},
-    dev: { show_hud: false },
   };
 }
 

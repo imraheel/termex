@@ -9,7 +9,6 @@
   import { vault } from '../vault/vault.svelte';
   import * as ipc from '../ipc';
   import { settings } from '../settings.svelte';
-  import { stats } from '../stats';
   import { cwdFromOsc7 } from '../sftp/format';
   import { sftp } from '../sftp/sftp.svelte';
   import { schemeById } from '../themes';
@@ -73,10 +72,8 @@
       });
       term.loadAddon(addon);
       webgl = addon;
-      stats.renderer = 'webgl';
     } catch (e) {
       console.warn('WebGL renderer unavailable, using DOM renderer', e);
-      stats.renderer = 'dom';
     }
   }
 
@@ -134,7 +131,6 @@
         return;
       }
       if (sessionId === null) return;
-      stats.markInput();
       ipc.writeSession(sessionId, data, binary).catch((e) => console.error('write failed', e));
     };
 
@@ -198,7 +194,6 @@
       const handlers: ipc.SessionHandlers = {
         onOutput: (data) => {
           if (!current()) return;
-          stats.onOutput(data);
           xterm.write(data, () => batcher.ack(data.length));
         },
         onEvent: (e) => {

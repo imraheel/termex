@@ -236,13 +236,8 @@ export interface WorkspaceStateDto {
 export const stateLoad = () => invoke<WorkspaceStateDto | null>('state_load');
 export const stateSave = (state: WorkspaceStateDto) => invoke<void>('state_save', { state });
 
-// Dev / Phase 0 measurement hooks
+// Startup timing (logged by the backend)
 
-export interface BenchConfig {
-  autorun: boolean;
-}
-export const devBenchConfig = () => invoke<BenchConfig>('dev_bench_config');
-export const devBenchReport = (report: unknown) => invoke<void>('dev_bench_report', { report });
 export const devMark = (name: string) => invoke<void>('dev_mark', { name });
 
 // ---- Vault (encrypted store for saved passwords; see src-tauri/src/vault.rs)
