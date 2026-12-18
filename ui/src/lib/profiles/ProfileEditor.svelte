@@ -8,6 +8,9 @@
   import { vault } from '../vault/vault.svelte';
   import { workspace } from '../workspace/workspace.svelte';
   import { profileAddress, profiles } from './profiles.svelte';
+  import { open as openDialog } from '@tauri-apps/plugin-dialog';
+  import { homeDir, join } from '@tauri-apps/api/path';
+  import { tildePath } from './keyPath';
 
   const PROMPT_OWNER = 'profile-editor';
   const AUTH_OPTIONS: { value: AuthMethod; label: string }[] = [
@@ -188,6 +191,15 @@
     ui.editor = null;
     workspace.refocus();
   }
+
+  /** Pick the private key file (starting in ~/.ssh). Keys under the home folder are saved as
+   *  `~/…`, so the profile works on every synced computer. */
+  async function browseKey() {
+    const home = await homeDir().catch(() => null);
+    const sshDir = home ? await join(home, '.ssh').catch(() => undefined) : undefined;
+    const picked = await openDialog({ title: 'Choose a private key', defaultPath: sshDir, multiple: false, directory: false });
+    if (typeof picked === 'string' && draft) draft.identity_file = tildePath(picked, home);
+  }
 </script>
 
 <dialog
@@ -302,13 +314,16 @@
           {#if USES_KEY.includes(auth)}
             <label>
               <span>Private key</span>
-              <input
-                bind:value={draft.identity_file}
-                placeholder="~/.ssh/id_ed25519 (default keys when empty)"
-                spellcheck="false"
-                autocapitalize="off"
-                autocomplete="off"
-              />
+              <div class="key-file">
+                <input
+                  bind:value={draft.identity_file}
+                  placeholder="~/.ssh/id_ed25519 (default keys when empty)"
+                  spellcheck="false"
+                  autocapitalize="off"
+                  autocomplete="off"
+                />
+                <button type="button" class="btn small" onclick={browseKey}>Browse…</button>
+              </div>
             </label>
           {/if}
         </section>
@@ -565,15 +580,19 @@
     grid-template-columns: 1fr 96px;
     gap: 12px;
   }
-  .password {
+  .password,
+  .key-file {
     display: flex;
     gap: 6px;
     align-items: center;
   }
-  .password input {
+  .password input,
+  .key-file input {
     flex: 1;
+    min-width: 0;
   }
-  .password .btn {
+  .password .btn,
+  .key-file .btn {
     height: 30px;
   }
   code {

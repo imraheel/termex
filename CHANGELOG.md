@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Added
+
+- A Browse… button for the private key in the profile editor; keys in your home folder are saved as `~/…`, so synced profiles work on every computer
+
 ## [0.3.1] - 2026-12-17
 
 ### Added
