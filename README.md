@@ -6,9 +6,25 @@
 <h3 align="center">A fast, lightweight SSH terminal for the desktop.<br />Connect, manage servers, and move files with ease.</h3>
 
 <p align="center">
-  <img src="./assets/screenshot-01.png" alt="Termex terminal" width="80%" />
-  <img src="./assets/screenshot-02.png" alt="Termex terminal" width="80%" />
-  <img src="./assets/screenshot-03.png" alt="Termex terminal" width="80%" />
+  <a href="#download">Install</a> ·
+  <a href="#highlights">Highlights</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#how-to-contribute">Contribute</a> ·
+  <a href="#documentation">Docs</a>
+</p>
+
+<p align="center">
+  <img src="./assets/screenshot-01.png" alt="Termex main SSH terminal window with split panes" width="80%" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/imraheel/termex/releases"><img src="https://img.shields.io/github/v/release/imraheel/termex?style=flat-square&color=5a49f0" alt="Latest release" /></a>
+  <a href="https://github.com/imraheel/termex/releases"><img src="https://img.shields.io/github/downloads/imraheel/termex/total?style=flat-square&color=5a49f0" alt="Total downloads" /></a>
+  <a href="https://github.com/imraheel/termex/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/imraheel/termex/release.yml?style=flat-square&label=release%20build" alt="Release build status" /></a>
+  <a href="https://github.com/imraheel/termex/stargazers"><img src="https://img.shields.io/github/stars/imraheel/termex?style=flat-square&color=5a49f0" alt="GitHub stars" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-5a49f0?style=flat-square" alt="License: GPL-3.0-only" /></a>
+  <img src="https://img.shields.io/badge/platform-macOS%20%C2%B7%20Windows-5a49f0?style=flat-square" alt="Platform: macOS and Windows" />
+  <img src="https://img.shields.io/badge/Rust-2024-5a49f0?style=flat-square&logo=rust&logoColor=white" alt="Rust 2024 edition" />
 </p>
 
 ## About
@@ -28,6 +44,21 @@ The SSH, SFTP, and terminal engines run in Rust, so the app is a ~7 MB download 
 - **Sync your computers:** Keep connections and settings the same everywhere through a secret GitHub gist, end-to-end encrypted with a passphrase only you know. Saved passwords can come along too.
 - **Make it yours:** Change any keyboard shortcut, pick from 13 color schemes, or import iTerm2 and Windows Terminal schemes.
 - **Stay up to date:** Termex checks for new versions and installs them when you click.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="./assets/screenshot-02.png" alt="Termex SFTP file browser window"/>
+      <p align="center"><b>SFTP.</b> Browse remote files, upload, and download over SSH.</p>
+    </td>
+    <td width="50%">
+      <img src="./assets/screenshot-03.png" alt="Termex Settings Appearance section with color schemes, font, and cursor options"/>
+      <p align="center"><b>Appearance.</b> Pick a color scheme, font, and cursor style.</p>
+    </td>
+  </tr>
+</table>
 
 ## Supported platforms
 
@@ -90,9 +121,22 @@ pnpm test                                               # front-end unit tests
 
 The SSH and SFTP tests run against an in-process SSH server (SFTP through the system's OpenSSH `sftp-server`), so they need no Docker or running `sshd`. They run on macOS (and Linux) only.
 
+## Documentation
+
+| Document | Description |
+| --- | --- |
+| [User Guide](./docs/guide.md) | SSH, jump hosts, profiles, vault, tabs/splits, SFTP, sync, appearance, shortcuts, and local files |
+| [Install Guide](./docs/install.md) | macOS and Windows installation, Gatekeeper/SmartScreen, checksums, updates, and uninstalling |
+| [Report a Bug](./docs/report-a-bug.md) | What to include, debug logs (`TERMEX_LOG=debug`), redacting secrets, and common fixes |
+| [Releases & Changelog](./CHANGELOG.md) | Version history and release notes ([releasing guide](./RELEASING.md)) |
+| [Security Policy](./SECURITY.md) | How to report a vulnerability privately and how Termex protects your data |
+| [Contributing](./CONTRIBUTING.md) | Development setup, project layout, checks, and pull request guidelines |
+| [Code of Conduct](./CODE_OF_CONDUCT.md) | Community standards and reporting |
+| [ADRs](./docs/adr/README.md) | Architecture decision records |
+
 ## How to contribute
 
-Bug reports, ideas, documentation, and code contributions are welcome. Search [existing issues](https://github.com/imraheel/termex/issues) before opening a new one, and see [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, project layout, checks, and pull request guidance.
+Bug reports, ideas, documentation, and code contributions are welcome. Search [existing issues](https://github.com/imraheel/termex/issues) before opening a new one, read [Report a Bug](./docs/report-a-bug.md) for logs and redaction tips, and see [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, project layout, checks, and pull request guidance.
 
 ## License
 

@@ -1,0 +1,84 @@
+name: Bug report
+description: Report a bug or unexpected behavior in Termex
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Before submitting:
+        - Check that you are on the [latest release](https://github.com/imraheel/termex/releases/latest).
+        - For **security issues**, do **not** open an issue here — use the private [Security tab](https://github.com/imraheel/termex/security) per `SECURITY.md`.
+        - See [`docs/report-a-bug.md`](https://github.com/imraheel/termex/blob/main/docs/report-a-bug.md) for how to capture debug logs (`TERMEX_LOG=debug`).
+
+  - type: input
+    id: version
+    attributes:
+      label: Termex version
+      description: Found in Settings → About & Updates
+      placeholder: e.g. 0.3.1
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS (Apple silicon)
+        - macOS (Intel)
+        - Windows 11 (64-bit)
+        - Windows 10 (64-bit)
+    validations:
+      required: true
+
+  - type: input
+    id: os_version
+    attributes:
+      label: OS version
+      placeholder: e.g. macOS 15.2, Windows 11 24H2
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can we reproduce the problem?
+      placeholder: |
+        1. Open Termex
+        2. Connect to ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Paste relevant logs (from TERMEX_LOG=debug) or attach screenshots. Remove host names, user names, IPs, keys, passwords, and tokens first.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: redaction
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed host names, user names, passwords, keys, and tokens from any logs or screenshots.
+          required: true
