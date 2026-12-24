@@ -1,6 +1,8 @@
 <script lang="ts">
   import { KEYCHAIN } from '../platform';
+  import * as ipc from '../ipc';
   import type { PromptResponse } from '../ipc';
+  import { splitLinks } from './links';
   import { answerPrompt, ui } from '../ui.svelte';
   import { vault } from '../vault/vault.svelte';
   import { workspace } from '../workspace/workspace.svelte';
@@ -66,8 +68,27 @@
     else reply({ kind: 'cancel' });
   }
 
+  // Not an `<a href>`: following one would replace the app's own page.
+  /** Open a sign-in link, and leave the cursor in the answer field for when the user is back. */
+  function openLink(url: string) {
+    if (!getSelection()?.isCollapsed) return; // selecting the link to copy it
+    ipc.openLink(url).catch((err) => console.warn('open link', err));
+    dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+  }
+
   const hostPort = (host: string, port: number) => (port === 22 ? host : `${host}:${port}`);
 </script>
+
+{#snippet linked(text: string)}{#each splitLinks(text) as part, i (i)}{#if part.link}<span
+        class="link"
+        role="link"
+        tabindex="0"
+        title="Open in your browser"
+        onclick={() => openLink(part.text)}
+        onkeydown={(e) => {
+          if (e.key === 'Enter') openLink(part.text);
+        }}>{part.text}</span
+      >{:else}{part.text}{/if}{/each}{/snippet}
 
 {#snippet saveBox(what: string)}
   <label class="save">
@@ -141,11 +162,12 @@
       {:else if req.kind === 'keyboard_interactive'}
         <h2>{req.name || 'Authentication'}</h2>
         <p><strong>{req.user}@{req.host}</strong></p>
-        {#if req.instructions}<p class="instructions">{req.instructions}</p>{/if}
+        {#if req.instructions}<p class="instructions">{@render linked(req.instructions)}</p>{/if}
         {#each req.prompts as prompt, i (i)}
-          <label>
-            <span>{prompt.text.trim()}</span>
+          <label for="prompt-{i}">
+            <span>{@render linked(prompt.text.trim())}</span>
             <input
+              id="prompt-{i}"
               type={prompt.echo ? 'text' : 'password'}
               autocomplete="off"
               spellcheck="false"
@@ -223,6 +245,15 @@
   }
   .instructions {
     white-space: pre-wrap;
+  }
+  .link {
+    color: var(--accent);
+    text-decoration: underline;
+    word-break: break-word;
+    cursor: pointer;
+  }
+  .link:hover {
+    color: var(--accent-hover);
   }
   label.save {
     display: flex;

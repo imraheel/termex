@@ -9,7 +9,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ### Added
 
 - SSH login banners are shown in the terminal, for the server and for each jump host
-- Links in the terminal open in your browser with ⌘-click (Ctrl-click on Windows)
+- Links in the terminal open in your browser with ⌘-click (Ctrl-click on Windows), and links in a server's login questions open with a click
 
 ### Fixed
 

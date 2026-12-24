@@ -36,7 +36,7 @@ Termex supports:
 - **Private key files** (keys inside your home folder are saved as `~/…` so synced profiles stay portable across computers)
 - **Passwords**
 - **Keyboard-interactive / two-factor (2FA) prompts**
-- **Single sign-on logins** that send a link instead of a question: the link appears in the terminal; open it with `⌘`-click (`Ctrl`-click on Windows), log in in your browser, and the connection continues
+- **Single sign-on logins** that send a link instead of a question: the link appears in the terminal; open it with `⌘`-click (`Ctrl`-click on Windows), log in in your browser, and the connection continues. If the server also asks a question, the link is in the dialog; click it to open it
 
 A server's login banner (such as a legal notice) is shown in the terminal before you log in. Text from the server is shown without its control characters, so it can't change colors, move the cursor, or set the window title.
 
