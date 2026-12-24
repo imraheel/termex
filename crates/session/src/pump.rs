@@ -66,20 +66,21 @@ pub async fn run_output_pump(
         }
         closed = drain_ready(&mut rx, &mut buf, cfg.max_batch);
 
-        if !closed && buf.len() < cfg.max_batch {
-            if let Some(last) = last_flush {
-                // If the previous flush was recent, keep collecting until the interval elapses.
-                // If it was long ago, the deadline is already past and this flushes immediately.
-                let deadline = last + cfg.flush_interval;
-                while buf.len() < cfg.max_batch {
-                    match tokio::time::timeout_at(deadline, rx.recv()).await {
-                        Ok(Some(chunk)) => buf.extend_from_slice(&chunk),
-                        Ok(None) => {
-                            closed = true;
-                            break;
-                        }
-                        Err(_) => break,
+        if !closed
+            && buf.len() < cfg.max_batch
+            && let Some(last) = last_flush
+        {
+            // If the previous flush was recent, keep collecting until the interval elapses.
+            // If it was long ago, the deadline is already past and this flushes immediately.
+            let deadline = last + cfg.flush_interval;
+            while buf.len() < cfg.max_batch {
+                match tokio::time::timeout_at(deadline, rx.recv()).await {
+                    Ok(Some(chunk)) => buf.extend_from_slice(&chunk),
+                    Ok(None) => {
+                        closed = true;
+                        break;
                     }
+                    Err(_) => break,
                 }
             }
         }

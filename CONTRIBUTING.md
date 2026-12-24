@@ -10,7 +10,7 @@ For a larger feature or behavior change, open an issue first so the approach can
 
 ## Set up for development
 
-Install the Xcode command-line tools (on Windows: the Microsoft C++ Build Tools), [Rust](https://rustup.rs) 1.87 or later, and Node.js 20 or later with Corepack enabled (`corepack enable`), which provides the pnpm version pinned in `package.json`. Then run:
+Install the Xcode command-line tools (on Windows: the Microsoft C++ Build Tools), [Rust](https://rustup.rs) 1.90 or later, and Node.js 20 or later with Corepack enabled (`corepack enable`), which provides the pnpm version pinned in `package.json`. Then run:
 
 ```sh
 git clone https://github.com/imraheel/termex.git

@@ -86,10 +86,10 @@ fn check_inline_jumps(file: &ProfilesFile) -> Result<(), String> {
     let mut problems = Vec::new();
     for p in &file.profiles {
         for j in &p.jump_hosts {
-            if file.profile(j).is_none() {
-                if let Err(e) = SshTarget::parse(j) {
-                    problems.push(format!("jump host '{j}' in '{}': {e}", p.name));
-                }
+            if file.profile(j).is_none()
+                && let Err(e) = SshTarget::parse(j)
+            {
+                problems.push(format!("jump host '{j}' in '{}': {e}", p.name));
             }
         }
     }

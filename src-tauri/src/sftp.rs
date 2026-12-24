@@ -59,10 +59,8 @@ pub async fn sftp_open(
     session: SessionId,
     fresh: bool,
 ) -> CmdResult<SftpOpened> {
-    if fresh {
-        if let Some(old) = sftps.0.lock().await.remove(&session) {
-            old.close();
-        }
+    if fresh && let Some(old) = sftps.0.lock().await.remove(&session) {
+        old.close();
     }
     let sftp = sftps.get(&connections, session).await?;
     let home = sftp.realpath(".").await.map_err(failed)?;
