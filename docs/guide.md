@@ -157,10 +157,15 @@ Customize or clear any shortcut under **Settings → Keyboard Shortcuts**. On Wi
 | Zoom Pane | `⇧⌘Enter` | `Ctrl+Alt+Enter` |
 | Focus Pane (Left/Right/Up/Down) | `⌥⌘Arrows` | `Ctrl+Alt+Arrows` |
 | Select All | `⌘A` | `Ctrl+Shift+A` |
+| Find… | `⌘F` | `Ctrl+Shift+F` |
 | Clear Buffer | `⌘K` | — |
 | Bigger / Smaller / Reset Font | `⌘=` / `⌘-` / `⌘0` | `Ctrl+=` / `Ctrl+-` / `Ctrl+0` |
 | Settings… | `⌘,` | `Ctrl+,` |
 | Quit Termex | `⌘Q` | — |
+
+### Finding text
+
+Press `⌘F` (`Ctrl+Shift+F` on Windows) to search the focused pane, including its scrollback. All matches are highlighted and the count shows which one you're on. `Enter` jumps to the previous (older) match, `Shift+Enter` to the next one, and `Esc` closes the bar and returns to the terminal. The buttons turn on case matching, whole words, and regular expressions; Termex remembers them. Each split pane has its own search. In an SFTP panel, the same shortcut filters its files instead.
 
 On Windows, copy and paste use `Ctrl+Shift+C` / `Ctrl+Shift+V` (or `Ctrl+C` with a selection, `Ctrl+V`, and `Shift+Insert`).
 

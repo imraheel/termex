@@ -96,7 +96,7 @@ Termex isn't code-signed yet, so Microsoft Defender SmartScreen may warn that it
 ### Prerequisites
 
 - macOS with the Xcode command-line tools (`xcode-select --install`), or Windows 10/11 with the [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) ("Desktop development with C++") and WebView2
-- [Rust](https://rustup.rs) 1.87 or later
+- [Rust](https://rustup.rs) 1.90 or later
 - Node.js 20 or later with Corepack (`corepack enable`), which provides the pnpm version pinned in `package.json`
 
 ### Run

@@ -153,6 +153,12 @@ export function runCommand(id: string) {
       if (isTextInput(el)) return el.select();
       return focused()?.selectAll();
     }
+    case 'find': {
+      // ⌘F in an SFTP panel filters its files (the menu shortcut catches the key first).
+      const panel = document.activeElement?.closest<HTMLElement>('[data-sftp-pane]');
+      if (panel) return void panel.dispatchEvent(new CustomEvent('sftp-filter'));
+      return focused()?.find();
+    }
     case 'clear':
       return focused()?.clear();
     case 'font-bigger':
@@ -189,6 +195,7 @@ export async function paneContextMenu(paneId: string) {
     { text: 'Copy', accelerator: 'CmdOrCtrl+C', enabled: !!handle?.hasSelection(), action: () => void handle?.copySelection() },
     { text: 'Paste', accelerator: 'CmdOrCtrl+V', action: () => void handle?.paste() },
     { text: 'Select All', action: () => handle?.selectAll() },
+    { text: 'Find…', accelerator: accel('find'), action: () => handle?.find() },
     { text: 'Clear Buffer', action: () => handle?.clear() },
     'separator',
     ...(workspace.paneTarget(paneId)

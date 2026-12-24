@@ -15,6 +15,7 @@
   import { settings } from '../settings.svelte';
   import { profiles } from '../profiles/profiles.svelte';
   import { groupColor, segments } from './tabGroups';
+  import { trackTabDrag } from './tabDrag';
   import { isMac } from '../platform';
   import WindowControls from './WindowControls.svelte';
 
@@ -47,8 +48,7 @@
     workspace.refocus();
   }
 
-  /** Click selects; dragging more than a few px reorders, browser-tab style. Works along
-   *  either axis; tabs hidden in a collapsed group are skipped. */
+  /** Click selects; dragging more than a few px reorders, browser-tab style (see tabDrag.ts). */
   function onPointerDown(e: PointerEvent, tabId: string) {
     if (e.button === 1) {
       e.preventDefault();
@@ -58,37 +58,20 @@
     if (e.button !== 0 || renamingId === tabId) return;
     if ((e.target as HTMLElement).closest('.close')) return;
     workspace.activeTabId = tabId;
-    const el = e.currentTarget as HTMLElement;
-    el.setPointerCapture(e.pointerId);
-    const pos = (ev: PointerEvent) => (vertical ? ev.clientY : ev.clientX);
-    const start = pos(e);
-    let dragging = false;
-
-    const move = (ev: PointerEvent) => {
-      if (!dragging && Math.abs(pos(ev) - start) < 5) return;
-      dragging = true;
-      draggingId = tabId;
-      const from = workspace.tabs.findIndex((t) => t.id === tabId);
-      const tabEls = [...(barEl?.querySelectorAll<HTMLElement>('[data-tab-id]') ?? [])];
-      const over = tabEls.find((t) => {
-        const r = t.getBoundingClientRect();
-        return vertical ? ev.clientY < r.top + r.height / 2 : ev.clientX < r.left + r.width / 2;
-      });
-      let to = over ? workspace.tabs.findIndex((t) => t.id === over.dataset.tabId) : workspace.tabs.length - 1;
-      if (to > from && over) to -= 1;
-      workspace.moveTab(from, to);
-    };
-    const up = () => {
-      el.removeEventListener('pointermove', move);
-      el.removeEventListener('pointerup', up);
-      el.removeEventListener('pointercancel', up);
-      draggingId = null;
-      workspace.regroup();
-      workspace.refocus();
-    };
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
+    if (!barEl) return;
+    trackTabDrag(e, e.currentTarget as HTMLElement, {
+      vertical,
+      scroller: barEl,
+      onStart: () => (draggingId = tabId),
+      onDrop: async (to) => {
+        workspace.dropTab(tabId, to);
+        await tick();
+      },
+      onEnd: () => {
+        draggingId = null;
+        workspace.refocus();
+      },
+    });
   }
 
   function startResize(e: PointerEvent) {
@@ -193,7 +176,7 @@
       {@render tabEl(seg.tab, seg.index)}
     {:else}
       {@const collapsed = workspace.isCollapsed(seg.groupId)}
-      <div class="group" class:collapsed style="--group-color:{groupColor(seg.groupId)}">
+      <div class="group" class:collapsed data-group-id={seg.groupId} style="--group-color:{groupColor(seg.groupId)}">
         {@render groupHead(seg.groupId, seg.tabs.length)}
         {#if !collapsed}
           <div class="members">
@@ -343,8 +326,8 @@
     background: var(--bg-hover);
   }
   .tab.dragging {
-    opacity: 0.85;
-    z-index: 1;
+    z-index: 2;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
   }
   .index {
     font-size: 10px;

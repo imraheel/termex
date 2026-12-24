@@ -5,6 +5,8 @@
   import { Unicode11Addon } from '@xterm/addon-unicode11';
   import { WebglAddon } from '@xterm/addon-webgl';
   import { WebLinksAddon } from '@xterm/addon-web-links';
+  import { SearchAddon } from '@xterm/addon-search';
+  import FindBar from './FindBar.svelte';
   import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
   import '@xterm/xterm/css/xterm.css';
   import { vault } from '../vault/vault.svelte';
@@ -62,6 +64,19 @@
   let fit: FitAddon | undefined;
   let webgl: WebglAddon | undefined;
   let bell = $state(false);
+  let search: SearchAddon | undefined = $state.raw();
+  let findOpen = $state(false);
+  let findBar: ReturnType<typeof FindBar> | undefined = $state();
+
+  function openFind() {
+    if (findOpen) findBar?.focusInput();
+    else findOpen = true;
+  }
+
+  function closeFind() {
+    findOpen = false;
+    term?.focus();
+  }
 
   function enableWebgl() {
     if (!term || webgl) return;
@@ -113,6 +128,8 @@
         },
       ),
     );
+    search = new SearchAddon();
+    xterm.loadAddon(search);
     xterm.open(container);
     term = xterm;
     if (visible) enableWebgl();
@@ -288,7 +305,8 @@
       setTimeout(() => (bell = false), 150);
     });
     xterm.onSelectionChange(() => {
-      if (settings.current.terminal.copy_on_select && xterm.hasSelection()) {
+      // Finding selects each match; that shouldn't replace the clipboard.
+      if (settings.current.terminal.copy_on_select && !findOpen && xterm.hasSelection()) {
         void writeText(xterm.getSelection());
       }
     });
@@ -324,6 +342,7 @@
         if (text) xterm.paste(text);
       },
       reconnect,
+      find: openFind,
     });
 
     if (ssh && deferConnect) {
@@ -422,6 +441,9 @@
     }
   }}
 ></div>
+{#if findOpen && search}
+  <FindBar bind:this={findBar} {search} onclose={closeFind} />
+{/if}
 
 <style>
   .terminal {

@@ -13,6 +13,8 @@ export interface PaneHandle {
   paste(): Promise<void>;
   /** SSH panes: drop the session and log in again with a fresh connection. */
   reconnect(): void;
+  /** Open the find bar, or select its text if it's already open. */
+  find(): void;
 }
 
 const handles = new Map<string, PaneHandle>();

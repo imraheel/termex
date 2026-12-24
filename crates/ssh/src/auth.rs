@@ -134,8 +134,7 @@ pub async fn authenticate(
         if want(AuthMethod::Agent)
             && ctx.use_agent
             && (!ctx.target.identities_only || chosen == AuthMethod::Agent)
-        {
-            if let Step::Done = try_agent(
+            && let Step::Done = try_agent(
                 handle,
                 user,
                 rsa_hash,
@@ -144,9 +143,8 @@ pub async fn authenticate(
                 &mut tried,
             )
             .await?
-            {
-                return Ok("publickey (agent)");
-            }
+        {
+            return Ok("publickey (agent)");
         }
         let files: &[_] = if want(AuthMethod::PublicKey) {
             &ctx.target.identity_files
@@ -180,16 +178,17 @@ pub async fn authenticate(
         None
     };
     let mut saved_rejected = false;
-    if let Some(password) = &saved_password {
-        if methods.allows(MethodKind::Password) && want(AuthMethod::Password) {
-            tried.push("password");
-            match apply(
-                handle.authenticate_password(user, password.clone()).await?,
-                &mut methods,
-            ) {
-                Step::Done => return Ok("saved password"),
-                Step::Next => saved_rejected = true,
-            }
+    if let Some(password) = &saved_password
+        && methods.allows(MethodKind::Password)
+        && want(AuthMethod::Password)
+    {
+        tried.push("password");
+        match apply(
+            handle.authenticate_password(user, password.clone()).await?,
+            &mut methods,
+        ) {
+            Step::Done => return Ok("saved password"),
+            Step::Next => saved_rejected = true,
         }
     }
 
@@ -344,10 +343,10 @@ async fn try_key_file(
         return Ok(Step::Next);
     }
     // Skip keys the agent already offered (common: the same key loaded into the agent).
-    if let Some(public) = read_public_key(path) {
-        if offered.contains(&key_id(&public)) {
-            return Ok(Step::Next);
-        }
+    if let Some(public) = read_public_key(path)
+        && offered.contains(&key_id(&public))
+    {
+        return Ok(Step::Next);
     }
     let key = match load_key(path, ctx).await? {
         Some(k) => k,

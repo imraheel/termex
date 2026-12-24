@@ -7,7 +7,7 @@ import { sftp } from '../sftp/sftp.svelte';
 import { ui, type SettingsSection } from '../ui.svelte';
 import * as L from './layout';
 import { settings } from '../settings.svelte';
-import { groupOrder, insertAfterGroup } from './tabGroups';
+import { groupOrder, insertAfterGroup, moveAmongSiblings } from './tabGroups';
 
 const COLLAPSED_KEY = 'termex.collapsed-tab-groups';
 
@@ -297,10 +297,12 @@ class Workspace {
     this.selectTab((idx + delta + this.tabs.length) % this.tabs.length);
   }
 
-  moveTab(from: number, to: number) {
-    if (from === to || from < 0 || to < 0 || from >= this.tabs.length || to >= this.tabs.length) return;
-    const [tab] = this.tabs.splice(from, 1);
-    this.tabs.splice(to, 0, tab);
+  /** Drop a dragged tab into slot `to` among its siblings (see `moveAmongSiblings`). */
+  dropTab(tabId: string, to: number) {
+    const tab = this.tabs.find((t) => t.id === tabId);
+    if (!tab) return;
+    const moved = moveAmongSiblings(this.tabs, (t) => this.tabGroupId(t), tab, to);
+    if (moved !== this.tabs) this.tabs = moved;
   }
 
   renameTab(tabId: string, title: string | null) {
