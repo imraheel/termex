@@ -127,17 +127,18 @@ impl SecretStore for Secrets {
         let Some(vault) = self.vault() else {
             return self.keychain.get(key);
         };
-        if vault.is_unlocked() {
-            if let Some(v) = vault.get(key)? {
-                return Ok(Some(v));
-            }
+        if vault.is_unlocked()
+            && let Some(v) = vault.get(key)?
+        {
+            return Ok(Some(v));
         }
         let found = self.keychain.get(key)?;
-        if let Some(v) = &found {
-            if vault.is_unlocked() && vault.set(key, v).is_ok() {
-                // Moved into the vault; a failed removal just leaves a stale copy behind.
-                let _ = self.keychain.delete(key);
-            }
+        if let Some(v) = &found
+            && vault.is_unlocked()
+            && vault.set(key, v).is_ok()
+        {
+            // Moved into the vault; a failed removal just leaves a stale copy behind.
+            let _ = self.keychain.delete(key);
         }
         Ok(found)
     }
@@ -154,10 +155,10 @@ impl SecretStore for Secrets {
     }
 
     fn delete(&self, key: &str) -> Result<(), SecretError> {
-        if let Some(vault) = self.vault() {
-            if vault.is_unlocked() {
-                vault.delete(key)?;
-            }
+        if let Some(vault) = self.vault()
+            && vault.is_unlocked()
+        {
+            vault.delete(key)?;
         }
         self.keychain.delete(key)
     }

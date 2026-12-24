@@ -6,6 +6,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Security
+
+- Updated dependencies with security fixes: `zip` 9.10.1 (used by the updater on Windows; updates were already signature-checked before unpacking), `pageant` 0.2.5 (Windows SSH agent), `time` 0.3.55, and `serde_with` 3.25.0. The updater plugin is now 2.14.1, which also checks that an update's signature was made for the version it claims to be
+
+### Changed
+
+- Building Termex now needs Rust 1.90 or later
+
 ## [0.3.2] - 2026-12-24
 
 ### Added

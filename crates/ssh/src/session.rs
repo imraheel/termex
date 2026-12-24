@@ -188,22 +188,22 @@ impl Task<'_> {
     ) -> Result<ExitInfo, String> {
         let stop = &mut stop;
         let mut opened = None;
-        if let Some(mut shared) = reuse {
-            if let Some(conn) = or_stop!(stop, shared.wait()) {
-                self.out
-                    .status(&format!(
-                        "Opening a new shell on the connection to {}…",
-                        self.target.label()
-                    ))
-                    .await;
-                match or_stop!(stop, self.open_shell(&conn)) {
-                    Ok(channel) => opened = Some((conn, channel)),
-                    // E.g. the server's MaxSessions limit: fall back to a separate login.
-                    Err(e) => {
-                        self.out
-                            .status(&format!("{e} Connecting separately…"))
-                            .await
-                    }
+        if let Some(mut shared) = reuse
+            && let Some(conn) = or_stop!(stop, shared.wait())
+        {
+            self.out
+                .status(&format!(
+                    "Opening a new shell on the connection to {}…",
+                    self.target.label()
+                ))
+                .await;
+            match or_stop!(stop, self.open_shell(&conn)) {
+                Ok(channel) => opened = Some((conn, channel)),
+                // E.g. the server's MaxSessions limit: fall back to a separate login.
+                Err(e) => {
+                    self.out
+                        .status(&format!("{e} Connecting separately…"))
+                        .await
                 }
             }
         }

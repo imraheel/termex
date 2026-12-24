@@ -46,16 +46,16 @@ impl ClientHandler {
                 .await;
                 match answer {
                     PromptResponse::AcceptHostKey { save } => {
-                        if save {
-                            if let Err(e) = russh::keys::known_hosts::learn_known_hosts_path(
+                        if save
+                            && let Err(e) = russh::keys::known_hosts::learn_known_hosts_path(
                                 &self.host,
                                 self.port,
                                 key,
                                 &self.known_hosts,
-                            ) {
-                                // Still connect: the user accepted it for this session.
-                                tracing::warn!(error = %e, "could not save host key to known_hosts");
-                            }
+                            )
+                        {
+                            // Still connect: the user accepted it for this session.
+                            tracing::warn!(error = %e, "could not save host key to known_hosts");
                         }
                         true
                     }
