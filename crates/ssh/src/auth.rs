@@ -18,6 +18,7 @@ use russh::keys::{HashAlg, PrivateKey, PrivateKeyWithHashAlg, PublicKey};
 use termex_secrets::{SecretStore, passphrase_key, password_key};
 
 use crate::hostkey::ClientHandler;
+use crate::output::Output;
 use crate::{AuthMethod, KeyboardPrompt, PromptRequest, PromptResponse, Prompter, Resolved};
 
 const MAX_SECRET_ATTEMPTS: u32 = 3;
@@ -68,6 +69,8 @@ pub struct AuthContext<'a> {
     pub secrets: Arc<dyn SecretStore>,
     /// Offer "Save password" in prompts.
     pub can_save: bool,
+    /// The terminal, for instructions the server sends without a question.
+    pub(crate) out: &'a Output,
 }
 
 impl AuthContext<'_> {
@@ -439,8 +442,13 @@ async fn keyboard_interactive(
     let mut response = handle
         .authenticate_keyboard_interactive_start(user, None)
         .await?;
-    // Servers may send several rounds (e.g. password, then a one-time code).
-    for _ in 0..10 {
+    // Servers may send several rounds (e.g. password, then a one-time code). Rounds without
+    // questions don't count towards the limit, up to their own: a single sign-on server may
+    // send instructions again while it waits for the user to log in.
+    let (mut rounds, mut info_rounds) = (0, 0);
+    // The last instructions shown, so a repeat isn't printed again.
+    let mut shown: Option<(String, String)> = None;
+    while rounds < 10 && info_rounds < 100 {
         match response {
             KeyboardInteractiveAuthResponse::Success => return Ok(Step::Done),
             KeyboardInteractiveAuthResponse::Failure {
@@ -456,12 +464,21 @@ async fn keyboard_interactive(
             } => {
                 let password_question = is_password_question(&prompts);
                 let answers = if prompts.is_empty() {
+                    // Nothing to answer: show the instructions (e.g. a link to log in with) and
+                    // reply at once, as RFC 4256 asks. The server then waits for the user.
+                    info_rounds += 1;
+                    let text = (name, instructions);
+                    if shown.as_ref() != Some(&text) {
+                        ctx.out.server_text(&text.0, &text.1).await;
+                        shown = Some(text);
+                    }
                     Vec::new()
                 } else if let Some(password) = saved.filter(|_| password_question) {
                     // Use the saved password once; if it's wrong the server asks again.
                     saved = None;
                     vec![password.to_owned()]
                 } else {
+                    rounds += 1;
                     let request = PromptRequest::KeyboardInteractive {
                         user: user.into(),
                         host: ctx.target.alias.clone(),

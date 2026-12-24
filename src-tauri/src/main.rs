@@ -62,6 +62,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::session_open_local,
+            commands::open_link,
             ssh::session_open_ssh,
             ssh::ssh_prompt_reply,
             ssh::ssh_parse_target,

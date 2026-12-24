@@ -4,6 +4,7 @@
   import { FitAddon } from '@xterm/addon-fit';
   import { Unicode11Addon } from '@xterm/addon-unicode11';
   import { WebglAddon } from '@xterm/addon-webgl';
+  import { WebLinksAddon } from '@xterm/addon-web-links';
   import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
   import '@xterm/xterm/css/xterm.css';
   import { vault } from '../vault/vault.svelte';
@@ -100,6 +101,18 @@
     xterm.loadAddon(fit);
     xterm.loadAddon(new Unicode11Addon());
     xterm.unicode.activeVersion = '11';
+    // Links open with ⌘-click (Ctrl-click elsewhere), so a plain click can't open one by accident.
+    xterm.loadAddon(
+      new WebLinksAddon(
+        (e, uri) => {
+          if (isMac ? e.metaKey : e.ctrlKey) ipc.openLink(uri).catch((err) => console.warn('open link', err));
+        },
+        {
+          hover: () => (container.title = `${isMac ? '⌘' : 'Ctrl'}-click to open link`),
+          leave: () => container.removeAttribute('title'),
+        },
+      ),
+    );
     xterm.open(container);
     term = xterm;
     if (visible) enableWebgl();

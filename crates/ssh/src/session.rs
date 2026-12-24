@@ -25,6 +25,7 @@ use tokio::sync::{mpsc, oneshot};
 use crate::auth::{AuthContext, AuthError, authenticate};
 use crate::connection::{ConnSlot, Connection, ConnectionRef, Handle};
 use crate::hostkey::{ClientHandler, Rejection};
+use crate::output::{LoginOutput, LoginOutputGuard, Output};
 use crate::{Prompter, Resolved, SshOptions, SshTarget, resolve};
 
 /// Output chunks buffered before the reader waits (backpressure, as for local shells).
@@ -135,23 +136,6 @@ pub fn spawn_ssh(
             exit: exit_rx,
         },
         connection: ConnectionRef(state_rx),
-    }
-}
-
-struct Output(mpsc::Sender<Bytes>);
-
-impl Output {
-    async fn raw(&self, data: Bytes) -> bool {
-        self.0.send(data).await.is_ok()
-    }
-
-    /// A status line in the terminal, dimmed unless it carries its own colors.
-    async fn status(&self, text: &str) {
-        self.line(&format!("\x1b[2m{text}\x1b[0m")).await;
-    }
-
-    async fn line(&self, text: &str) {
-        let _ = self.0.send(Bytes::from(format!("{text}\r\n"))).await;
     }
 }
 
@@ -294,12 +278,16 @@ impl Task<'_> {
         };
 
         let rejection = Arc::new(Mutex::new(None));
+        // The banner can be printed until the login ends, however it ends.
+        let login_output: LoginOutput = Arc::new(Mutex::new(Some(out.clone())));
+        let _login_output = LoginOutputGuard(login_output.clone());
         let handler = ClientHandler {
             host: target.host.clone(),
             port: target.port,
             known_hosts: options.known_hosts.clone(),
             prompter: self.prompter.clone(),
             rejection: rejection.clone(),
+            login_output,
         };
         let config = Arc::new(client::Config {
             keepalive_interval: Some(target.keepalive.unwrap_or(options.keepalive_interval)),
@@ -337,6 +325,7 @@ impl Task<'_> {
             use_agent: options.use_agent,
             secrets: options.secrets.clone(),
             can_save: options.can_save_secrets,
+            out,
         };
         let method = match authenticate(&mut handle, &ctx).await {
             Ok(m) => m,

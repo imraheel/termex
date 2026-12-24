@@ -9,6 +9,7 @@ mod auth;
 mod connection;
 mod hostkey;
 mod import;
+mod output;
 mod session;
 pub mod sftp;
 mod target;

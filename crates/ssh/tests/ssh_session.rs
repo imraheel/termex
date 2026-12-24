@@ -36,6 +36,11 @@ struct ServerSpec {
     stats: Arc<ServerStats>,
     /// Allow `direct-tcpip` (port forwarding), as a jump host needs.
     forwarding: bool,
+    /// Text sent before login (an SSH authentication banner).
+    banner: Option<&'static str>,
+    /// Keyboard-interactive works like single sign-on: instructions with a link and no
+    /// questions, and the empty reply logs in (as if the user had logged in in the browser).
+    sso: bool,
 }
 
 /// What the server saw, to check connection sharing.
@@ -110,6 +115,25 @@ impl server::Handler for TestServer {
         _submethods: &str,
         response: Option<Response<'a>>,
     ) -> Result<Auth, Self::Error> {
+        if self.spec.sso {
+            return Ok(match response {
+                // Control characters, which the client must not pass on to the terminal.
+                None => Auth::Partial {
+                    name: "Single sign-on\x1b]0;pwned\x07".into(),
+                    instructions:
+                        "Open https://sso.example.test/device\x07 to log in.\n\x1b[2JCode: ABCD\n"
+                            .into(),
+                    prompts: Vec::new().into(),
+                },
+                Some(mut answers) => {
+                    if user == "alice" && answers.next().is_none() {
+                        Auth::Accept
+                    } else {
+                        self.reject()
+                    }
+                }
+            });
+        }
         match response {
             None => Ok(Auth::Partial {
                 name: "Two-factor".into(),
@@ -128,6 +152,10 @@ impl server::Handler for TestServer {
     }
 
     #[allow(clippy::too_many_arguments)]
+    async fn authentication_banner(&mut self) -> Result<Option<String>, Self::Error> {
+        Ok(self.spec.banner.map(String::from))
+    }
+
     async fn channel_open_direct_tcpip(
         &mut self,
         channel: Channel<Msg>,
@@ -344,6 +372,8 @@ fn spec(methods: &[MethodKind]) -> ServerSpec {
         client_key: None,
         stats: Arc::default(),
         forwarding: true,
+        banner: None,
+        sso: false,
     }
 }
 
@@ -776,6 +806,72 @@ async fn keyboard_interactive_code() {
         .await;
     c.expect("welcome alice").await;
     assert_eq!(script.kinds(), ["host-unknown", "keyboard"]);
+}
+
+/// Single sign-on: the server sends a link to log in with and no questions. The link is shown
+/// in the terminal without its control characters, no dialog opens, and the login completes.
+#[tokio::test(flavor = "multi_thread")]
+async fn keyboard_interactive_instructions_without_questions() {
+    let dir = tempfile::tempdir().unwrap();
+    let port = start_server(ServerSpec {
+        sso: true,
+        ..spec(&[MethodKind::KeyboardInteractive])
+    })
+    .await;
+    let (script, prompter) = trusting("unused");
+    let mut c = Client::connect(port, options(dir.path()), prompter);
+    c.expect("Authenticated as alice on 127.0.0.1 (keyboard-interactive)")
+        .await;
+    assert!(
+        c.seen.contains(
+            "\x1b[1mSingle sign-on]0;pwned\x1b[0m\r\n\
+             Open https://sso.example.test/device to log in.\r\n[2JCode: ABCD\r\n"
+        ),
+        "{}",
+        c.seen
+    );
+    assert!(c.seen.contains("a link to open it in your browser."));
+    assert_eq!(script.kinds(), ["host-unknown"]);
+}
+
+/// The banner is printed before login, for the target and for each jump host.
+#[tokio::test(flavor = "multi_thread")]
+async fn banners_are_shown_for_every_hop() {
+    let dir = tempfile::tempdir().unwrap();
+    let bastion_port = start_server(ServerSpec {
+        banner: Some("Bastion: authorized use only.\r\n\x1b[31m"),
+        ..spec(&[MethodKind::Password])
+    })
+    .await;
+    let target_port = start_server(ServerSpec {
+        banner: Some("Welcome to the target\n"),
+        sso: true,
+        ..spec(&[MethodKind::KeyboardInteractive])
+    })
+    .await;
+    let (_, prompter) = trusting("secret");
+    let mut c = spawn_via(
+        via(&[bastion_port], target_port),
+        options(dir.path()),
+        prompter,
+    );
+    c.expect("welcome alice").await;
+    let seen = c.seen.clone();
+    let order = [
+        "Bastion: authorized use only.\r\n",
+        "Authenticated as alice on 127.0.0.1 (password)",
+        "Welcome to the target\r\n",
+        "Open https://sso.example.test/device",
+        "Authenticated as alice on 127.0.0.1 (keyboard-interactive)",
+    ];
+    let mut from = 0;
+    for needle in order {
+        let at = seen[from..]
+            .find(needle)
+            .unwrap_or_else(|| panic!("{needle:?} missing or out of order in:\n{seen}"));
+        from += at + needle.len();
+    }
+    assert!(!seen.contains("\x1b[31m"), "{seen}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

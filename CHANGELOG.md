@@ -9,6 +9,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ### Added
 
 - A Browse… button for the private key in the profile editor; keys in your home folder are saved as `~/…`, so synced profiles work on every computer
+- SSH login banners are shown in the terminal, for the server and for each jump host
+- Links in the terminal open in your browser with ⌘-click (Ctrl-click on Windows)
+
+### Fixed
+
+- Single sign-on logins that send a link without asking anything (keyboard-interactive with no questions, as Bifröst does) now show the link in the terminal; before, the connection seemed stuck until the server gave up
 
 ## [0.3.1] - 2026-12-17
 

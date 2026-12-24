@@ -24,7 +24,7 @@ use termex_sync::{
 use tokio::sync::Notify;
 use zeroize::Zeroizing;
 
-use crate::commands::{CmdResult, CommandError};
+use crate::commands::{CmdResult, CommandError, open_in_browser};
 use crate::config::AppConfig;
 use crate::profiles::ProfileStore;
 use crate::ssh::Secrets;
@@ -620,23 +620,7 @@ const TOKEN_PAGE: &str =
 
 #[tauri::command]
 pub fn sync_open_token_page() -> CmdResult {
-    open_url(TOKEN_PAGE)
-}
-
-/// Open a web page in the default browser.
-fn open_url(url: &str) -> CmdResult {
-    #[cfg(target_os = "macos")]
-    let mut cmd = std::process::Command::new("/usr/bin/open");
-    // Not `cmd /c start`: it would treat the `&` in the URL as a command separator.
-    #[cfg(target_os = "windows")]
-    let mut cmd = {
-        let mut c = std::process::Command::new("rundll32");
-        c.arg("url.dll,FileProtocolHandler");
-        c
-    };
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    let mut cmd = std::process::Command::new("xdg-open");
-    cmd.arg(url).spawn().map(drop).map_err(other)
+    open_in_browser(TOKEN_PAGE)
 }
 
 #[derive(Serialize)]
