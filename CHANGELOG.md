@@ -11,6 +11,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - A Browse… button for the private key in the profile editor; keys in your home folder are saved as `~/…`, so synced profiles work on every computer
 - Find in the terminal with ⌘F (Ctrl+Shift+F on Windows): searches the focused pane and its scrollback, highlights every match, and can match case, whole words, or a regular expression. Also in the Edit menu and the pane's right-click menu
 
+### Changed
+
+- Dragging a tab is smooth: the tab follows the pointer and the others slide aside, in both the top and the side tab bar. The order changes once, when you drop it; Escape cancels the drag, and the side bar scrolls when you drag near its edge. A grouped tab moves within its group, and other tabs move past whole groups
+
 ## [0.3.1] - 2026-12-17
 
 ### Added
