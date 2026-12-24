@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-24
+
 ### Added
 
 - A Browse… button for the private key in the profile editor; keys in your home folder are saved as `~/…`, so synced profiles work on every computer
@@ -59,7 +61,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 - Initial release — local terminal with tabs, split panes, and layout restore; SSH with agent, key, password, and keyboard-interactive login, `known_hosts` checks, reconnect, and jump hosts (multi-hop, shared bastion logins); saved connections with groups, favorites, search, command palette, and import from `~/.ssh/config`; saved passwords in the macOS Keychain or an encrypted vault with auto-lock; SFTP browser with pipelined uploads and downloads, transfer queue, cancel, and Finder drag and drop; end-to-end encrypted sync of profiles, settings, color schemes and (optionally) saved passwords through a secret GitHub gist; configurable keyboard shortcuts; copy on select and paste on right click; 13 color schemes plus iTerm2 and Windows Terminal scheme import; automatic update checks
 
-[Unreleased]: https://github.com/imraheel/termex/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/imraheel/termex/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/imraheel/termex/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/imraheel/termex/compare/v0.2.1...v0.3.1
 [0.2.1]: https://github.com/imraheel/termex/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/imraheel/termex/compare/v0.1.0...v0.2.0
