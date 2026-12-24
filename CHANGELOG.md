@@ -9,6 +9,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ### Added
 
 - A Browse… button for the private key in the profile editor; keys in your home folder are saved as `~/…`, so synced profiles work on every computer
+- Find in the terminal with ⌘F (Ctrl+Shift+F on Windows): searches the focused pane and its scrollback, highlights every match, and can match case, whole words, or a regular expression. Also in the Edit menu and the pane's right-click menu
 
 ## [0.3.1] - 2026-12-17
 

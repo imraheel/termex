@@ -12,7 +12,7 @@
   import SquareTerminal from '@lucide/svelte/icons/square-terminal';
   import Upload from '@lucide/svelte/icons/upload';
   import X from '@lucide/svelte/icons/x';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
   import { writeText } from '@tauri-apps/plugin-clipboard-manager';
   import * as ipc from '../ipc';
@@ -205,6 +205,19 @@
       } else close();
     }
   }
+
+  // The Find command (⌘F), when the focus is in this panel: filter the files.
+  $effect(() => {
+    const openFilter = async () => {
+      showFilter = true;
+      await tick();
+      const input = panel.querySelector<HTMLInputElement>('.bar input');
+      input?.focus();
+      input?.select();
+    };
+    panel.addEventListener('sftp-filter', openFilter);
+    return () => panel.removeEventListener('sftp-filter', openFilter);
+  });
 
   function goUp() {
     if (path && path !== '/') void navigate(parentPath(path));

@@ -258,6 +258,14 @@ pub const COMMANDS: &[Command] = &[
         Some("CmdOrCtrl+A"),
         Some("Ctrl+Shift+A"),
     ),
+    // Ctrl+F belongs to the shell on Windows (e.g. moving the cursor forward).
+    cmd(
+        "find",
+        "Find…",
+        "Terminal",
+        Some("CmdOrCtrl+F"),
+        Some("Ctrl+Shift+F"),
+    ),
     cmd(
         "clear",
         "Clear Buffer",
@@ -382,6 +390,8 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, bare: bool) -> tauri::Result<Menu<R
     }
     let edit = edit
         .item(&item("select-all")?)
+        .separator()
+        .item(&item("find")?)
         .separator()
         .item(&item("clear")?)
         .build()?;
