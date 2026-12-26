@@ -6,10 +6,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
 ### Added
 
 - SSH login banners are shown in the terminal, for the server and for each jump host
 - Links in the terminal open in your browser with ⌘-click (Ctrl-click on Windows), and links in a server's login questions open with a click
+
+### Changed
+
+- Building Termex now needs Rust 1.90 or later
 
 ### Fixed
 
@@ -18,10 +24,6 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ### Security
 
 - Updated dependencies with security fixes: `zip` 9.10.1 (used by the updater on Windows; updates were already signature-checked before unpacking), `pageant` 0.2.5 (Windows SSH agent), `time` 0.3.55, and `serde_with` 3.25.0. The updater plugin is now 2.14.1, which also checks that an update's signature was made for the version it claims to be
-
-### Changed
-
-- Building Termex now needs Rust 1.90 or later
 
 ## [0.3.2] - 2026-12-24
 
@@ -78,7 +80,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 - Initial release — local terminal with tabs, split panes, and layout restore; SSH with agent, key, password, and keyboard-interactive login, `known_hosts` checks, reconnect, and jump hosts (multi-hop, shared bastion logins); saved connections with groups, favorites, search, command palette, and import from `~/.ssh/config`; saved passwords in the macOS Keychain or an encrypted vault with auto-lock; SFTP browser with pipelined uploads and downloads, transfer queue, cancel, and Finder drag and drop; end-to-end encrypted sync of profiles, settings, color schemes and (optionally) saved passwords through a secret GitHub gist; configurable keyboard shortcuts; copy on select and paste on right click; 13 color schemes plus iTerm2 and Windows Terminal scheme import; automatic update checks
 
-[Unreleased]: https://github.com/imraheel/termex/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/imraheel/termex/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/imraheel/termex/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/imraheel/termex/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/imraheel/termex/compare/v0.2.1...v0.3.1
 [0.2.1]: https://github.com/imraheel/termex/compare/v0.2.0...v0.2.1
