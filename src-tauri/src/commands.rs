@@ -169,6 +169,43 @@ pub async fn session_close(sessions: Sessions<'_>, id: SessionId) -> CmdResult {
     }
 }
 
+/// Open a web page in the default browser.
+pub fn open_in_browser(url: &str) -> CmdResult {
+    #[cfg(target_os = "macos")]
+    let mut cmd = std::process::Command::new("/usr/bin/open");
+    // Not `cmd /c start`: it would treat the `&` in the URL as a command separator.
+    #[cfg(target_os = "windows")]
+    let mut cmd = {
+        let mut c = std::process::Command::new("rundll32");
+        c.arg("url.dll,FileProtocolHandler");
+        c
+    };
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let mut cmd = std::process::Command::new("xdg-open");
+    cmd.arg(url)
+        .spawn()
+        .map(drop)
+        .map_err(|e| CommandError::Other(e.to_string()))
+}
+
+/// Whether a link clicked in the terminal may be opened: only web pages. The text comes from
+/// the terminal, which any server can write to, so no files, apps or other URL schemes.
+fn is_web_link(url: &str) -> bool {
+    let lower = url.get(..8).unwrap_or(url).to_ascii_lowercase();
+    (lower.starts_with("https://") || lower.starts_with("http://"))
+        && url.len() <= 4096
+        && !url.chars().any(|c| c.is_control() || c.is_whitespace())
+}
+
+/// Open a link clicked in the terminal in the default browser.
+#[tauri::command]
+pub fn open_link(url: String) -> CmdResult {
+    if !is_web_link(&url) {
+        return Err(CommandError::Other("Only web links can be opened.".into()));
+    }
+    open_in_browser(&url)
+}
+
 /// Called when the UI (re)loads, so sessions orphaned by a reload don't linger.
 #[tauri::command]
 pub async fn session_close_all(sessions: Sessions<'_>) -> CmdResult<usize> {
@@ -181,7 +218,21 @@ pub async fn session_close_all(sessions: Sessions<'_>) -> CmdResult<usize> {
 
 #[cfg(test)]
 mod tests {
-    use super::tilde;
+    use super::{is_web_link, tilde};
+
+    #[test]
+    fn only_web_links_open() {
+        assert!(is_web_link("https://sso.example.com/device?code=AB&x=1"));
+        assert!(is_web_link("HTTP://example.com"));
+        assert!(!is_web_link("file:///etc/passwd"));
+        assert!(!is_web_link("javascript:alert(1)"));
+        assert!(!is_web_link("ssh://host"));
+        assert!(!is_web_link("-a Calculator"));
+        assert!(!is_web_link("https://example.com/a b"));
+        assert!(!is_web_link("https://example.com/\n"));
+        assert!(!is_web_link("https"));
+        assert!(!is_web_link(&format!("https://{}", "a".repeat(5000))));
+    }
 
     #[test]
     fn tilde_abbreviates_home_only_on_component_boundary() {

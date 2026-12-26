@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use russh::client;
 use russh::keys::{HashAlg, PublicKey, PublicKeyOrCertificate};
 
+use crate::output::LoginOutput;
 use crate::{PromptRequest, PromptResponse, Prompter};
 
 /// Why the server was rejected, for a clear error message (russh only reports "unknown key").
@@ -23,6 +24,8 @@ pub struct ClientHandler {
     pub prompter: Prompter,
     /// Held only for a plain assignment, never across `.await`.
     pub rejection: Arc<Mutex<Option<Rejection>>>,
+    /// Where to print the server's banner; empty once the login is over.
+    pub(crate) login_output: LoginOutput,
 }
 
 impl ClientHandler {
@@ -97,5 +100,23 @@ impl client::Handler for ClientHandler {
             PublicKeyOrCertificate::Certificate(cert) => PublicKey::from(cert.public_key().clone()),
         };
         Ok(self.verify(&key).await)
+    }
+
+    /// Text the server sends before login, such as a legal notice or how to log in.
+    async fn auth_banner(
+        &mut self,
+        banner: &str,
+        _session: &mut client::Session,
+    ) -> Result<(), Self::Error> {
+        // Copied out first: the lock is never held across `.await`.
+        let out = self
+            .login_output
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        if let Some(out) = out {
+            out.server_text("", banner).await;
+        }
+        Ok(())
     }
 }

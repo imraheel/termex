@@ -6,6 +6,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Added
+
+- SSH login banners are shown in the terminal, for the server and for each jump host
+- Links in the terminal open in your browser with ⌘-click (Ctrl-click on Windows), and links in a server's login questions open with a click
+
+### Fixed
+
+- Single sign-on logins that send a link without asking anything (keyboard-interactive with no questions, as Bifröst does) now show the link in the terminal; before, the connection seemed stuck until the server gave up
+
 ### Security
 
 - Updated dependencies with security fixes: `zip` 9.10.1 (used by the updater on Windows; updates were already signature-checked before unpacking), `pageant` 0.2.5 (Windows SSH agent), `time` 0.3.55, and `serde_with` 3.25.0. The updater plugin is now 2.14.1, which also checks that an update's signature was made for the version it claims to be

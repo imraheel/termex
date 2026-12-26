@@ -303,6 +303,8 @@ export interface SyncTokenCheck {
 
 export const syncStatus = () => invoke<SyncStatus>('sync_status');
 export const syncOpenTokenPage = () => invoke<void>('sync_open_token_page');
+/** Open a web link (http/https only) in the default browser. */
+export const openLink = (url: string) => invoke<void>('open_link', { url });
 export const syncCheckToken = (token: string) => invoke<SyncTokenCheck>('sync_check_token', { token });
 export const syncSetup = (token: string, passphrase: string, gistId: string | null, includeSecrets: boolean) =>
   invoke<SyncStatus>('sync_setup', { token, passphrase, gistId, includeSecrets });
